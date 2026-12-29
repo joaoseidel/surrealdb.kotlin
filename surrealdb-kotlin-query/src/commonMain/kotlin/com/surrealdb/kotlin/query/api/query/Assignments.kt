@@ -1,5 +1,6 @@
 package com.surrealdb.kotlin.query.api.query
 
+import com.surrealdb.kotlin.core.api.data.Geometry
 import com.surrealdb.kotlin.core.api.data.Target
 import com.surrealdb.kotlin.core.api.query.BoundQuery
 import com.surrealdb.kotlin.query.api.data.Field
@@ -64,7 +65,7 @@ public class Assignments internal constructor(
     @PublishedApi
     internal inline fun <reified V> encode(value: V): Any? =
         when (value) {
-            is Target, is Instant, is Uuid -> value
+            is Target, is Instant, is Uuid, is Geometry -> value
             else -> json.encodeToJsonElement(serializer<V>(), value)
         }
 
