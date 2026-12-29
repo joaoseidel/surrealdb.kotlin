@@ -139,6 +139,49 @@ field keeps the kind, and `toString` writes it back as SurrealQL. A text key is 
 that contains a colon as a whole record id and keeps only its key: without it `RecordId("user", "a:b")` names `user:b`. There is no float,
 boolean or null key; SurrealDB stores any of those as a string key.
 
+## Dates, uuids, geometries, files and ranges
+
+A field declared as one of these types is written and compared as that SurrealDB type, and read back equal to what was written:
+
+| Kotlin | SurrealDB | Written as |
+| --- | --- | --- |
+| `kotlin.time.Instant` | `datetime`, to the nanosecond | `type::datetime($v)` |
+| `kotlin.uuid.Uuid` | `uuid` | `type::uuid($v)` |
+| `Geometry.Point`, `Line`, `Polygon`, `MultiPoint`, `MultiLine`, `MultiPolygon`, `Collection` | `geometry` | `type::geometry($v)` |
+| `FileRef(bucket, key)` | `file` | `type::file(type::string($bucket), $key)` |
+| `Range(start, end)` | `range` | `($start..$end)` |
+
+```kotlin
+object Venues : Table("venue") {
+    val opened by field<Instant>()
+    val spot by field<Geometry.Point>()
+    val menu by field<FileRef>()
+    val ages by field<Range<Int>>()
+}
+
+db.create(Venues["roof"])
+    .set {
+        it[opened] = Instant.parse("2026-01-02T18:00:00Z")
+        it[spot] = Geometry.Point(longitude = -0.118092, latitude = 51.509865)
+        it[menu] = FileRef("docs", "menu.pdf")
+        it[ages] = Range(18, 65, includeEnd = true)
+    }.await()
+
+val openedThisYear =
+    db.select(Venues)
+        .where { opened greaterEq Instant.parse("2026-01-01T00:00:00Z") }
+        .await()
+
+val spot: Geometry.Point = openedThisYear.first()[Venues.spot]
+```
+
+`where { }`, function arguments, `surqlTemplate { bind(value) }` and `decodeAs<T>()` take the same types. A `Range` holds its start and not its end
+unless `includeStart` or `includeEnd` says otherwise, and a `null` bound leaves that side open. SurrealDB keeps every file key with a leading `/`, and
+`FileRef` adds one that is missing.
+
+`content`, `merge` and `patch` send JSON. They carry an `Instant`, a `Uuid` or a `Geometry`, and throw for a `FileRef` or a `Range`, which SurrealDB
+would store as text. SurrealDB 3.x stores a file only when it was started with `--allow-experimental=files`.
+
 ## Project fields
 
 `fields` selects declared fields or a whole nested group. The returned `Row` uses the same declarations:
@@ -363,7 +406,8 @@ val query = surqlTemplate {
 val rows: List<Row> = db.query(query)
 ```
 
-Never quote a `bind(...)` result. It is already a generated SurrealQL parameter, and SurrealDB does not substitute parameters inside string literals.
+Never quote a `bind(...)` result. It is already a generated SurrealQL parameter, or an expression around one for a type such as `Instant`, and
+SurrealDB does not substitute parameters inside string literals.
 `BoundQuery` remains public for programmatic query composition when a single template block is not enough.
 
 ## Live queries
@@ -449,9 +493,11 @@ executes the same statements without the import mode.
 - A bound string that is a record id, `note:remember`, becomes a record while SurrealDB parses JSON query parameters. SurrealDB 3.x also truncates one
   that only starts like a record id: `note: remember the milk` is stored as `note:remember`, where 4.x keeps it whole. This applies to every clause
   that carries a bound value. CBOR is the future transport fix and is not part of this work.
-- Inside an array or object record key the same applies to each element: SurrealDB turns a string element shaped like a uuid into a uuid and one
-  shaped like `table:key` into a record, and no cast over JSON prevents that for a mixed array. `RecordId.toString` spells those two elements the
-  way the server does, so a key written as a link and one bound as a target still name the same record.
+- Inside an array or object record key the same applies to each element: SurrealDB turns a string element shaped like a uuid into a uuid, one
+  shaped like a datetime into a datetime and one shaped like `table:key` into a record, and no cast over JSON prevents that for a mixed array.
+  `RecordId.toString` spells those elements the way the server does, so a key written as a link and one bound as a target still name the same record.
+- A `FileRef` or a `Range` has no JSON form, so `content`, `merge` and `patch` refuse one. Write it with `set`. A range whose bounds are ranges
+  cannot be read back.
 - There is no blocking facade for Java callers. Java code must bridge the suspend API with its own coroutine or asynchronous adapter.
 - WebSocket replay after reconnect can duplicate a side effect if the server processed the request but the response was lost.
 - Embedded mode is not included.

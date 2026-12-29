@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- `Instant`, `Uuid` and the new `Geometry`, `FileRef` and `Range` are written as the SurrealDB type they are in `set { }`,
+  `where { }`, function arguments and `surqlTemplate`, and are read by `Row` and `decodeAs`. `Geometry` has a class for each
+  of the seven kinds and travels as GeoJSON. `FileRef(bucket, key)` names a file in a bucket and `Range(start, end)` holds
+  any value as a bound; JSON has no form for either, so `content`, `merge` and `patch` throw for one where SurrealDB would
+  store its text. `surqlTemplate { bind(…) }` used to refuse an `Instant`, and `where { }` a `Uuid`. `Duration` and
+  `Decimal` are still unsupported.
+- A link compared with a record in `where { }` uses an index on SurrealDB 3.x. The driver named a text key with a
+  `<string>` cast and a uuid key with `<uuid>`, and 3.2.4 reads the whole table when a condition holds a cast. Both are now
+  function calls, `type::string($k)` and `type::uuid($k)`.
+- A record id whose array or object key holds a datetime names the same record after it is read. SurrealDB answers
+  `event:[d'2026-01-02T00:00:00Z']`, and `RecordId.parse` kept the `d` and the quotes as part of the text.
 - A live query started right after connecting is started once. The pass that restarts live queries after a reconnect also
   runs on the first connection, and when it ran late it found the new query and started it a second time, which left a
   duplicate on the server and could deliver a notification twice. The driver now lists what to restart before it reports
@@ -32,7 +43,7 @@
   five kinds SurrealDB has, `RecordId(table, key)` takes one, and `People[1]` names the integer record
   while `People["1"]` names the string one, as they are two records. `RecordId.parse` and every decoded
   `id` read each spelling the server prints (`user:1`, `user:u'…'`, `user:['a', 1]`, `user:{ a: 1 }`),
-  and `toString` writes it back. A text key is now bound through `<string>`: SurrealDB reads a bound
+  and `toString` writes it back. A text key is now bound through `type::string`: SurrealDB reads a bound
   string that contains a colon as a whole record id and keeps only its key, so `RecordId("user", "a:b")`
   used to name `user:b` and `RecordId("user", "other:1")` the integer record `user:1`. `RecordId.id` is
   gone, read `key`; `RecordIdRange` bounds are keys. Inside an array or object key the server still
