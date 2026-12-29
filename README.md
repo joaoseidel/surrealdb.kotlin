@@ -446,8 +446,9 @@ executes the same statements without the import mode.
 
 - `Duration` and `Decimal` values are unsupported over the current JSON transport. JSON has no native representation that preserves either SurrealDB
   type, so binding them would silently change their meaning.
-- A bound string that looks like a record id can be reinterpreted or truncated by SurrealDB while it parses JSON query parameters. This applies to
-  every clause that carries a bound value. CBOR is the future transport fix and is not part of this work.
+- A bound string that is a record id, `note:remember`, becomes a record while SurrealDB parses JSON query parameters. SurrealDB 3.x also truncates one
+  that only starts like a record id: `note: remember the milk` is stored as `note:remember`, where 4.x keeps it whole. This applies to every clause
+  that carries a bound value. CBOR is the future transport fix and is not part of this work.
 - Inside an array or object record key the same applies to each element: SurrealDB turns a string element shaped like a uuid into a uuid and one
   shaped like `table:key` into a record, and no cast over JSON prevents that for a mixed array. `RecordId.toString` spells those two elements the
   way the server does, so a key written as a link and one bound as a target still name the same record.

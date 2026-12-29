@@ -56,7 +56,7 @@ class SurrealJvmIntegrationTest {
             val client = Surreal(Surreal.Config(url = endpoint))
             val db = client.session()
             try {
-                assertTrue(Feature.ExportImport in client.features)
+                assertEquals(endpoint.startsWith("http"), Feature.ExportImport in client.features)
 
                 db.signin(Credentials.RootUser("root", "root"))
                 db.use(Namespace("main"), Database("main"))
