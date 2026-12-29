@@ -1,13 +1,6 @@
 package com.surrealdb.kotlin.query.api.data
 
-import com.surrealdb.kotlin.core.api.data.RecordId
-import com.surrealdb.kotlin.core.api.data.RecordIdRange
-import com.surrealdb.kotlin.core.api.data.Target
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonPrimitive
-import kotlin.time.Instant
 
 internal data class CompiledCondition(
     val surql: String,
@@ -96,81 +89,19 @@ private class ConditionCompiler {
     private fun appendExpression(expression: Expression<*>) {
         when (expression) {
             is Field<*> -> text.append(expression.path.value)
-            is Walk<*> -> expression.render({ text.append(it) }, ::appendTarget)
+            is Walk<*> -> expression.render(::literal) { renderTarget(it, ::literal, ::bind) }
         }
     }
 
     private fun appendOperand(operand: Any?) {
         when (operand) {
-            is Expression<*> -> {
-                appendExpression(operand)
-            }
-
-            // A collection holding one of those is SurrealQL too, so it is written
-            // out element by element rather than bound whole as one JSON array.
-            is Collection<*> if operand.any { it is Target || it is Instant } -> {
-                text.append('[')
-                operand.forEachIndexed { index, element ->
-                    if (index > 0) text.append(", ")
-                    appendOperand(element)
-                }
-                text.append(']')
-            }
-
-            is Target -> {
-                appendTarget(operand)
-            }
-
-            is Instant -> {
-                text.append("type::datetime(")
-                bind(JsonPrimitive(operand.toString()))
-                text.append(')')
-            }
-
-            else -> {
-                bind(toJsonElement(operand))
-            }
+            is Expression<*> -> appendExpression(operand)
+            else -> renderValue(operand, ::literal, ::bind)
         }
     }
 
-    private fun appendTarget(target: Target) {
-        when (target) {
-            is Table -> {
-                text.append("type::table(")
-                bind(JsonPrimitive(target.tableName))
-                text.append(')')
-            }
-
-            is RecordId -> {
-                text.append("type::record(")
-                bind(JsonPrimitive(target.table))
-                text.append(", ")
-                target.key.render({ text.append(it) }, ::bind)
-                text.append(')')
-            }
-
-            is TableRecord<*> -> {
-                appendTarget(target.record)
-            }
-
-            is Walk<*> -> {
-                target.render({ text.append(it) }, ::appendTarget)
-            }
-
-            is RecordIdRange -> {
-                text.append("type::record(")
-                bind(JsonPrimitive(target.table))
-                text.append(", ")
-                target.start?.render({ text.append(it) }, ::bind)
-                text.append(if (target.includeEnd) "..=" else "..")
-                target.end?.render({ text.append(it) }, ::bind)
-                text.append(')')
-            }
-
-            else -> {
-                throw IllegalArgumentException("Unsupported query target: ${target::class.simpleName}")
-            }
-        }
+    private fun literal(surql: String) {
+        text.append(surql)
     }
 
     private fun appendFragment(
@@ -213,50 +144,3 @@ private class ConditionCompiler {
         }
     }
 }
-
-private fun toJsonElement(value: Any?): JsonElement =
-    when (value) {
-        null -> {
-            JsonNull
-        }
-
-        is JsonElement -> {
-            value
-        }
-
-        is String -> {
-            JsonPrimitive(value)
-        }
-
-        is Boolean -> {
-            JsonPrimitive(value)
-        }
-
-        is Number -> {
-            JsonPrimitive(value)
-        }
-
-        is Collection<*> -> {
-            JsonArray(value.map(::toJsonElement))
-        }
-
-        is Target -> {
-            throw IllegalArgumentException(
-                "Cannot bind '$value' as JSON: a ${value::class.simpleName} is SurrealQL, not a value. " +
-                    "Compare against it directly rather than inside a collection.",
-            )
-        }
-
-        is Instant -> {
-            throw IllegalArgumentException(
-                "Cannot bind '$value' as JSON: a datetime is SurrealQL, not a value. " +
-                    "Compare against it directly rather than inside a collection.",
-            )
-        }
-
-        else -> {
-            throw IllegalArgumentException(
-                "Cannot bind '$value' as JSON. Its type is ${value::class.simpleName}; pass a JsonElement or a primitive.",
-            )
-        }
-    }

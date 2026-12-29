@@ -112,17 +112,24 @@ class SurqlTest :
                 }
             }
 
-            context("toJson") {
-                should("reject a target, because JSON transport would send it as an ordinary object") {
+            context("a target handed to surqlTemplate's bind") {
+                should("be refused, because a bound record id reaches SurrealDB as text") {
                     val target = RecordId("person", "alice")
 
-                    val failure = shouldThrow<IllegalArgumentException> { toJson(target) }
+                    val failure = shouldThrow<IllegalArgumentException> { surqlTemplate { bind(target) } }
 
                     failure.message shouldContain target.toString()
                 }
 
-                should("reject a target inside a collection too, which is the one place a value path still meets one") {
-                    val failure = shouldThrow<IllegalArgumentException> { toJson(listOf(RecordId("person", "alice"))) }
+                should("be refused inside a collection too") {
+                    val failure =
+                        shouldThrow<IllegalArgumentException> {
+                            surqlTemplate {
+                                bind(
+                                    listOf(RecordId("person", "alice")),
+                                )
+                            }
+                        }
 
                     failure.message shouldContain "person:alice"
                 }

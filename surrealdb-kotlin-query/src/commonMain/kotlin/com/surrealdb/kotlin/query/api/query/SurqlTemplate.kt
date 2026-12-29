@@ -3,7 +3,8 @@ package com.surrealdb.kotlin.query.api.query
 import com.surrealdb.kotlin.core.api.data.RecordId
 import com.surrealdb.kotlin.core.api.query.BoundQuery
 import com.surrealdb.kotlin.query.api.data.SurqlDsl
-import com.surrealdb.kotlin.query.api.data.render
+import com.surrealdb.kotlin.query.api.data.renderTarget
+import com.surrealdb.kotlin.query.api.data.renderValue
 import kotlinx.serialization.json.JsonElement
 
 /**
@@ -25,9 +26,19 @@ import kotlinx.serialization.json.JsonElement
 public class SurqlTemplate internal constructor() {
     private val registered = linkedMapOf<String, JsonElement>()
 
-    public fun bind(value: Any?): String {
+    public fun bind(value: Any?): String =
+        buildString {
+            renderValue(value, ::append, { append(register(it)) }) { target ->
+                throw IllegalArgumentException(
+                    "Cannot bind '$target': a ${target::class.simpleName} is SurrealQL, not a value. " +
+                        "Name a record with record(…), or use a typed builder.",
+                )
+            }
+        }
+
+    private fun register(value: JsonElement): String {
         val name = "_${registered.size}"
-        registered[name] = toJson(value)
+        registered[name] = value
         return "\$$name"
     }
 
@@ -41,10 +52,9 @@ public class SurqlTemplate internal constructor() {
      * and the expression a record link.
      */
     public fun record(id: RecordId): String {
-        val table = bind(id.table)
-        val key = StringBuilder()
-        id.key.render({ key.append(it) }, { key.append(bind(it)) })
-        return "type::record($table, $key)"
+        val expression = StringBuilder()
+        renderTarget(id, { expression.append(it) }, { expression.append(register(it)) })
+        return expression.toString()
     }
 
     internal fun build(block: SurqlTemplate.() -> String): BoundQuery {
