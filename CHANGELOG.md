@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A live query started right after connecting is started once. The pass that restarts live queries after a reconnect also
+  runs on the first connection, and when it ran late it found the new query and started it a second time, which left a
+  duplicate on the server and could deliver a notification twice. The driver now lists what to restart before it reports
+  the connection ready.
 - `importSurql` reads the rejected statements SurrealDB 4.x answers with HTTP 422 the way it reads the ones 3.x answers with
   200, so the first is thrown typed by its kind with all of them in `data`. It used to surface as a
   `SurrealTransportException` holding the raw body. CI runs the suite against 3.2.4 and 4.1.5.

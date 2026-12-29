@@ -185,6 +185,7 @@ internal class WebSocketEngine(
                 resetAppliedContext()
                 replayPending(newSession)
 
+                val lost = live.reissuable()
                 publishEvent(ConnectionEvent.Connected)
                 ready = true
                 readyDeferred.complete(Unit)
@@ -192,7 +193,7 @@ internal class WebSocketEngine(
 
                 // Launched rather than awaited: re-issuing sends RPCs whose replies only
                 // arrive once this coroutine is inside readLoop.
-                reissueJob = scope.launch { reissueLiveQueries() }
+                reissueJob = scope.launch { reissueLiveQueries(lost) }
 
                 val cause = runCatching { readLoop(newSession) }.exceptionOrNull()
                 ready = false
@@ -232,8 +233,8 @@ internal class WebSocketEngine(
         }
     }
 
-    private suspend fun reissueLiveQueries() {
-        for (tracked in live.reissuable()) {
+    private suspend fun reissueLiveQueries(lost: List<LiveNotificationRouter.TrackedLiveQuery>) {
+        for (tracked in lost) {
             try {
                 applyContext(tracked.source.session())
                 live.attributing {
