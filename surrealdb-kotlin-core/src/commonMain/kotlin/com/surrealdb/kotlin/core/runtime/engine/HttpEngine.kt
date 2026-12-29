@@ -110,7 +110,9 @@ internal class HttpEngine(
                 sessionHeaders(session)
                 setBody(surql.encodeToByteArray())
             }
-        val failures = decodeImportFailures(response.bytesOrThrow())
+        val rejected = response.status == HttpStatusCode.UnprocessableEntity
+        val bytes = if (rejected) response.body<ByteArray>() else response.bytesOrThrow()
+        val failures = decodeImportFailures(bytes)
         if (failures.isEmpty()) return
         val first = failures.first().jsonObject
         val message = first["result"]?.jsonPrimitive?.contentOrNull ?: "import failed"
