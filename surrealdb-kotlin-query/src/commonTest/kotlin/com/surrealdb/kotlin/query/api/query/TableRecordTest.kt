@@ -128,7 +128,7 @@ class TableRecordTest :
                 should("write the link, so a record can be handed to a field") {
                     val fragment = BoundQuery().appendValue(People["alice"])
 
-                    fragment.surql shouldBe "type::record(\$_0, (<string> \$_1))"
+                    fragment.surql shouldBe "type::record(\$_0, type::string(\$_1))"
                     fragment.bindings shouldBe
                         mapOf("_0" to JsonPrimitive("person"), "_1" to JsonPrimitive("alice"))
                 }
@@ -137,7 +137,7 @@ class TableRecordTest :
             context("an undeclared table") {
                 should("still yield a record handle, because Table(name) is a Table too") {
                     BoundQuery().appendTarget(Table("person")["alice"]).surql shouldBe
-                        "type::record(\$_0, (<string> \$_1))"
+                        "type::record(\$_0, type::string(\$_1))"
                 }
             }
 

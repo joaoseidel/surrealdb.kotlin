@@ -15,9 +15,9 @@ private val zara = RecordKey.Text("zara")
 
 /**
  * SurrealDB v3 refuses a parameter where it expects a record-id key, so the
- * literal form `tb:$start..$end` does not parse. A cast on a bound binds to
- * the whole range unless parenthesised: `<string> $a..<string> $b` matches
- * nothing and `<int> $a..<int> $b` fails to cast `-10..2`.
+ * literal form `tb:$start..$end` does not parse. A function names the kind of
+ * a bound because a cast binds to the whole range: `<string> $a..<string> $b`
+ * matches nothing and `<int> $a..<int> $b` fails to cast `-10..2`.
  */
 class RecordIdRangeTest :
     ShouldSpec(
@@ -28,7 +28,7 @@ class RecordIdRangeTest :
 
                     q.appendValue(RecordIdRange("person", start = alice, end = zara))
 
-                    q.surql shouldBe "type::record(\$_0, (<string> \$_1)..(<string> \$_2))"
+                    q.surql shouldBe "type::record(\$_0, type::string(\$_1)..type::string(\$_2))"
                     q.bindings["_0"] shouldBe JsonPrimitive("person")
                     q.bindings["_1"] shouldBe JsonPrimitive("alice")
                     q.bindings["_2"] shouldBe JsonPrimitive("zara")
@@ -39,7 +39,7 @@ class RecordIdRangeTest :
 
                     q.appendValue(RecordIdRange("person", start = alice, end = zara, includeEnd = true))
 
-                    q.surql shouldBe "type::record(\$_0, (<string> \$_1)..=(<string> \$_2))"
+                    q.surql shouldBe "type::record(\$_0, type::string(\$_1)..=type::string(\$_2))"
                 }
 
                 should("close inclusively with no start too, because the two bounds are independent") {
@@ -47,7 +47,7 @@ class RecordIdRangeTest :
 
                     q.appendValue(RecordIdRange("person", end = zara, includeEnd = true))
 
-                    q.surql shouldBe "type::record(\$_0, ..=(<string> \$_1))"
+                    q.surql shouldBe "type::record(\$_0, ..=type::string(\$_1))"
                 }
 
                 should("leave the open side empty when only one bound is given") {
@@ -57,8 +57,8 @@ class RecordIdRangeTest :
                     fromAlice.appendValue(RecordIdRange("person", start = alice))
                     untilZara.appendValue(RecordIdRange("person", end = zara))
 
-                    fromAlice.surql shouldBe "type::record(\$_0, (<string> \$_1)..)"
-                    untilZara.surql shouldBe "type::record(\$_0, ..(<string> \$_1))"
+                    fromAlice.surql shouldBe "type::record(\$_0, type::string(\$_1)..)"
+                    untilZara.surql shouldBe "type::record(\$_0, ..type::string(\$_1))"
                 }
 
                 should("render an unbounded range, which names every key the table has") {
@@ -75,7 +75,7 @@ class RecordIdRangeTest :
 
                     q.appendValue(RecordIdRange("person; DROP TABLE x", start = RecordKey.Text("a")))
 
-                    q.surql shouldBe "type::record(\$_0, (<string> \$_1)..)"
+                    q.surql shouldBe "type::record(\$_0, type::string(\$_1)..)"
                     q.bindings["_0"] shouldBe JsonPrimitive("person; DROP TABLE x")
                 }
 
@@ -103,7 +103,7 @@ class RecordIdRangeTest :
                         ),
                     )
 
-                    q.surql shouldBe "type::record(\$_0, (<uuid> \$_1)..=(<uuid> \$_2))"
+                    q.surql shouldBe "type::record(\$_0, type::uuid(\$_1)..=type::uuid(\$_2))"
                     q.bindings["_1"] shouldBe JsonPrimitive(low.toString())
                 }
 

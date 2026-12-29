@@ -9,10 +9,10 @@ import kotlinx.serialization.json.JsonPrimitive
  * reads the kind the caller meant rather than the one it would guess from a
  * bound value. A bound string is otherwise read as a whole record id first:
  * `"a:b"` becomes the key `b`, `"other:1"` the integer `1`, and a string
- * shaped like a uuid becomes a uuid. `<string>` and `<uuid>` say which key
- * is meant, and each cast is parenthesised because a bare one binds to the
- * whole range expression when the key is a bound of one. An integer, array
- * or object arrives over JSON as itself.
+ * shaped like a uuid becomes a uuid. `type::string` and `type::uuid` say which
+ * key is meant. A `<string>` cast says it too, but SurrealDB 3.x does not use
+ * an index for a condition holding a cast. An integer, array or object arrives
+ * over JSON as itself.
  */
 internal fun RecordKey.render(
     literal: (String) -> Unit,
@@ -20,7 +20,7 @@ internal fun RecordKey.render(
 ) {
     when (this) {
         is RecordKey.Text -> {
-            literal("(<string> ")
+            literal("type::string(")
             bind(JsonPrimitive(value))
             literal(")")
         }
@@ -30,7 +30,7 @@ internal fun RecordKey.render(
         }
 
         is RecordKey.Uuid -> {
-            literal("(<uuid> ")
+            literal("type::uuid(")
             bind(JsonPrimitive(value.toString()))
             literal(")")
         }

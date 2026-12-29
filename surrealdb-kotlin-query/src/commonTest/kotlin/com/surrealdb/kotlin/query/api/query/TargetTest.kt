@@ -86,7 +86,7 @@ class TargetTest :
                 should("cast a text key to a string, because the server reads a bound 'a:b' as the key b") {
                     val q = BoundQuery().appendTarget(RecordId("person", "a:b"))
 
-                    q.surql shouldBe "type::record(\$_0, (<string> \$_1))"
+                    q.surql shouldBe "type::record(\$_0, type::string(\$_1))"
                     q.bindings shouldBe mapOf("_0" to JsonPrimitive("person"), "_1" to JsonPrimitive("a:b"))
                 }
 
@@ -100,7 +100,7 @@ class TargetTest :
                 should("cast a uuid key, so text that is not a uuid fails rather than becoming a string key") {
                     val q = BoundQuery().appendTarget(RecordId("person", uuid))
 
-                    q.surql shouldBe "type::record(\$_0, (<uuid> \$_1))"
+                    q.surql shouldBe "type::record(\$_0, type::uuid(\$_1))"
                     q.bindings["_1"] shouldBe JsonPrimitive(uuid.toString())
                 }
 
@@ -124,9 +124,9 @@ class TargetTest :
                 should("render the same in a where clause as in a target position, because both reach one renderer") {
                     val expected =
                         listOf(
-                            RecordId("person", "a:b") to "type::record(\$_1, (<string> \$_2))",
+                            RecordId("person", "a:b") to "type::record(\$_1, type::string(\$_2))",
                             RecordId("person", 1) to "type::record(\$_1, \$_2)",
-                            RecordId("person", uuid) to "type::record(\$_1, (<uuid> \$_2))",
+                            RecordId("person", uuid) to "type::record(\$_1, type::uuid(\$_2))",
                         )
 
                     for ((id, spelling) in expected) {

@@ -135,8 +135,8 @@ RecordId("person", "1") != RecordId("person", 1)
 ```
 
 `RecordId.parse` reads every spelling the server prints (`person:1`, `person:u'0196…'`, `person:['a', 1]`, `person:{ a: 1 }`), a decoded `id`
-field keeps the kind, and `toString` writes it back as SurrealQL. A text key is bound through `<string>`, because the server reads a bound string
-that contains a colon as a whole record id and keeps only its key: without the cast `RecordId("user", "a:b")` names `user:b`. There is no float,
+field keeps the kind, and `toString` writes it back as SurrealQL. A text key is bound through `type::string`, because the server reads a bound string
+that contains a colon as a whole record id and keeps only its key: without it `RecordId("user", "a:b")` names `user:b`. There is no float,
 boolean or null key; SurrealDB stores any of those as a string key.
 
 ## Project fields
