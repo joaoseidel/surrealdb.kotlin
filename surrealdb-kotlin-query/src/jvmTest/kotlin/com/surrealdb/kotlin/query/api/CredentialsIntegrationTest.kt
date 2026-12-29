@@ -5,6 +5,7 @@ import com.surrealdb.kotlin.core.api.Database
 import com.surrealdb.kotlin.core.api.Namespace
 import com.surrealdb.kotlin.core.api.Session
 import com.surrealdb.kotlin.core.api.Surreal
+import com.surrealdb.kotlin.core.api.error.SurrealAuthenticationException
 import com.surrealdb.kotlin.core.api.error.SurrealException
 import com.surrealdb.kotlin.query.api.query.surql
 import io.kotest.assertions.throwables.shouldThrow
@@ -27,6 +28,10 @@ private const val RECORD_PASS = "cr_record_pass"
 
 private val MAIN = Namespace("main")
 private val MAIN_DB = Database("main")
+
+private fun SurrealException.shouldBeInvalidAuthOr(v3Message: String) {
+    if (this is SurrealAuthenticationException) isInvalidAuth shouldBe true else message shouldContain v3Message
+}
 
 private val FIXTURES =
     """
@@ -298,7 +303,7 @@ class CredentialsIntegrationTest :
                     onServer { db ->
                         val thrown = shouldThrow<SurrealException> { db.authenticate("not-a-jwt") }
 
-                        thrown.message shouldContain "InvalidToken"
+                        thrown.shouldBeInvalidAuthOr("InvalidToken")
                     }
                 }
 
@@ -323,7 +328,7 @@ class CredentialsIntegrationTest :
 
             context("a password the RPC parses as a record id") {
                 should(
-                    "fail rather than sign in, because a bound string becomes a record before anything type-checks it",
+                    "fail rather than sign in, because on 3.x a bound string becomes a record before anything type-checks it",
                 ) {
                     onServer { db ->
                         val thrown =
@@ -331,7 +336,7 @@ class CredentialsIntegrationTest :
                                 db.signin(Credentials.RootUser("root", "note: remember the milk"))
                             }
 
-                        thrown.message shouldContain "Expected string, got record"
+                        thrown.shouldBeInvalidAuthOr("Expected string, got record")
                     }
                 }
             }

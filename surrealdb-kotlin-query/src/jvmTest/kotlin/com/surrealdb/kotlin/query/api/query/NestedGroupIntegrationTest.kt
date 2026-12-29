@@ -73,6 +73,8 @@ private fun onServer(block: suspend (Session) -> Unit) {
                     DEFINE FIELD address.geo ON ${Profiles.tableName} TYPE option<object>;
                     DEFINE FIELD address.geo.lat ON ${Profiles.tableName} TYPE option<float>;
                     DEFINE TABLE ${LeafOnly.tableName} SCHEMAFULL;
+                    DEFINE FIELD address ON ${LeafOnly.tableName} TYPE object;
+                    DEFINE FIELD address.geo ON ${LeafOnly.tableName} TYPE option<object>;
                     DEFINE FIELD address.geo.lat ON ${LeafOnly.tableName} TYPE option<float>;
                     """.trimIndent(),
                 ),
@@ -129,7 +131,7 @@ class NestedGroupIntegrationTest :
                     }
                 }
 
-                should("report nothing for a leaf the server defines alone, because a group declares leaves") {
+                should("report nothing for the objects above a leaf, because a group declares leaves") {
                     onServer { db ->
                         db.create(LeafOnly["one"]).set { it[address.geo.lat] = 1.5 }.await()
 

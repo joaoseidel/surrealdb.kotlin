@@ -138,16 +138,29 @@ class PartialUseIntegrationTest :
                 }
 
                 should("leave a pair chosen with use alone") {
-                    onServer { client, _ ->
+                    onServer { _, root ->
+                        root.use(MAIN, OTHER_DB)
+
+                        root.useDefaults()
+
+                        root.namespace() shouldBe MAIN.value
+                        root.database() shouldBe OTHER_DB.value
+                    }
+                }
+
+                should("let a record user select another database on 3.x, and be refused on 4.x") {
+                    onServer { client, root ->
                         val token = client.session().recordToken()
                         val db = client.session()
                         db.authenticate(token)
-                        db.use(MAIN, OTHER_DB)
 
-                        db.useDefaults()
-
-                        db.namespace() shouldBe MAIN.value
-                        db.database() shouldBe OTHER_DB.value
+                        if (root.serverMajor() < 4) {
+                            db.use(MAIN, OTHER_DB)
+                            db.database() shouldBe OTHER_DB.value
+                        } else {
+                            val thrown = shouldThrow<SurrealRpcException> { db.use(MAIN, OTHER_DB) }
+                            thrown.message shouldContain "permission to change to the ${OTHER_DB.value} database"
+                        }
                     }
                 }
             }

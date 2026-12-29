@@ -13,6 +13,7 @@ import com.surrealdb.kotlin.query.api.data.Table
 import com.surrealdb.kotlin.query.api.data.get
 import com.surrealdb.kotlin.query.api.integrationEndpoint
 import com.surrealdb.kotlin.query.api.integrationTestConfig
+import com.surrealdb.kotlin.query.api.serverMajor
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
@@ -234,16 +235,18 @@ class PayloadIntegrationTest :
                 }
             }
 
-            context("a string a SurrealQL parser reads as a record id") {
-                should("arrive truncated and as a link, because a bound string is parsed as a value first") {
+            context("a string that starts like a record id") {
+                should("arrive truncated and as a link on 3.x, and whole on 4.x") {
                     onServer { db ->
+                        val stored = if (db.serverMajor() < 4) "note:remember" else "note: remember the milk"
+
                         db.merge(Cards["a"]) { it[note] = "note: remember the milk" }.await()
 
                         db
                             .select(Cards["a"])
                             .theRecord()
                             .content["note"]!!
-                            .toString() shouldBe "\"note:remember\""
+                            .toString() shouldBe "\"$stored\""
                     }
                 }
             }
