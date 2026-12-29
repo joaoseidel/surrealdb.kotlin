@@ -1,8 +1,10 @@
 package com.surrealdb.kotlin.query.api.data
 
+import com.surrealdb.kotlin.core.api.data.Geometry
 import com.surrealdb.kotlin.core.api.data.RecordId
 import com.surrealdb.kotlin.core.api.data.RecordIdRange
 import com.surrealdb.kotlin.core.api.data.Target
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -42,6 +44,12 @@ internal fun renderValue(
             literal(")")
         }
 
+        is Geometry -> {
+            literal("type::geometry(")
+            bind(Json.encodeToJsonElement(Geometry.serializer(), value))
+            literal(")")
+        }
+
         is Collection<*> if value.any { it.isSurql() } -> {
             literal("[")
             value.forEachIndexed { index, element ->
@@ -59,7 +67,7 @@ internal fun renderValue(
 
 private fun Any?.isSurql(): Boolean =
     when (this) {
-        is Target, is Instant, is Uuid -> true
+        is Target, is Instant, is Uuid, is Geometry -> true
         is Collection<*> -> any { it.isSurql() }
         else -> false
     }

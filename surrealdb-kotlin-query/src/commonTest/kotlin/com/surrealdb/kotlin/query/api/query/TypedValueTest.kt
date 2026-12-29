@@ -1,11 +1,13 @@
 package com.surrealdb.kotlin.query.api.query
 
+import com.surrealdb.kotlin.core.api.data.Geometry
 import com.surrealdb.kotlin.core.api.data.Row
 import com.surrealdb.kotlin.query.api.data.Field
 import com.surrealdb.kotlin.query.api.data.Table
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -19,6 +21,8 @@ private object Landmarks : Table("landmark") {
     val visits by field<List<Instant>>()
     val code by field<Uuid>()
     val codes by field<List<Uuid>>()
+    val spot by field<Geometry.Point>()
+    val shape by field<Geometry>()
 }
 
 private val context = RecordingContext()
@@ -110,6 +114,24 @@ class TypedValueTest :
 
                 should("be read back from the server's text") {
                     Row.fromJson(Json, buildJsonObject { put("code", text) })[Landmarks.code] shouldBe uuid
+                }
+            }
+
+            context("a geometry") {
+                val spot = Geometry.Point(-0.118092, 51.509865)
+                val geoJson = Json.parseToJsonElement("""{"type":"Point","coordinates":[-0.118092,51.509865]}""")
+
+                should("be named with type::geometry wherever a value goes") {
+                    spellings(Landmarks.spot, spot) shouldAllBe "type::geometry(?)"
+                    spellings(Landmarks.shape, spot) shouldAllBe "type::geometry(?)"
+                    surqlTemplate { bind(spot) }.bindings.values.single() shouldBe geoJson
+                }
+
+                should("be read back as the kind the field declares, and as any kind") {
+                    val row = Row.fromJson(Json, JsonObject(mapOf("spot" to geoJson, "shape" to geoJson)))
+
+                    row[Landmarks.spot] shouldBe spot
+                    row[Landmarks.shape] shouldBe spot
                 }
             }
         },

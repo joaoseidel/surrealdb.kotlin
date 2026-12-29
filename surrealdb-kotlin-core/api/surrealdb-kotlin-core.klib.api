@@ -144,6 +144,135 @@ sealed interface <#A: out kotlin/Any?> com.surrealdb.kotlin.core.api.live/LiveQu
     }
 }
 
+sealed interface com.surrealdb.kotlin.core.api.data/Geometry { // com.surrealdb.kotlin.core.api.data/Geometry|null[0]
+    final class Collection : com.surrealdb.kotlin.core.api.data/Geometry { // com.surrealdb.kotlin.core.api.data/Geometry.Collection|null[0]
+        constructor <init>(kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry>) // com.surrealdb.kotlin.core.api.data/Geometry.Collection.<init>|<init>(kotlin.collections.List<com.surrealdb.kotlin.core.api.data.Geometry>){}[0]
+
+        final val geometries // com.surrealdb.kotlin.core.api.data/Geometry.Collection.geometries|{}geometries[0]
+            final fun <get-geometries>(): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry> // com.surrealdb.kotlin.core.api.data/Geometry.Collection.geometries.<get-geometries>|<get-geometries>(){}[0]
+
+        final fun component1(): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry> // com.surrealdb.kotlin.core.api.data/Geometry.Collection.component1|component1(){}[0]
+        final fun copy(kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry> = ...): com.surrealdb.kotlin.core.api.data/Geometry.Collection // com.surrealdb.kotlin.core.api.data/Geometry.Collection.copy|copy(kotlin.collections.List<com.surrealdb.kotlin.core.api.data.Geometry>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.data/Geometry.Collection.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.data/Geometry.Collection.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.data/Geometry.Collection.toString|toString(){}[0]
+
+        final object Companion { // com.surrealdb.kotlin.core.api.data/Geometry.Collection.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<com.surrealdb.kotlin.core.api.data/Geometry.Collection> // com.surrealdb.kotlin.core.api.data/Geometry.Collection.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Line : com.surrealdb.kotlin.core.api.data/Geometry { // com.surrealdb.kotlin.core.api.data/Geometry.Line|null[0]
+        constructor <init>(kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Point>) // com.surrealdb.kotlin.core.api.data/Geometry.Line.<init>|<init>(kotlin.collections.List<com.surrealdb.kotlin.core.api.data.Geometry.Point>){}[0]
+
+        final val points // com.surrealdb.kotlin.core.api.data/Geometry.Line.points|{}points[0]
+            final fun <get-points>(): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Point> // com.surrealdb.kotlin.core.api.data/Geometry.Line.points.<get-points>|<get-points>(){}[0]
+
+        final fun component1(): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Point> // com.surrealdb.kotlin.core.api.data/Geometry.Line.component1|component1(){}[0]
+        final fun copy(kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Point> = ...): com.surrealdb.kotlin.core.api.data/Geometry.Line // com.surrealdb.kotlin.core.api.data/Geometry.Line.copy|copy(kotlin.collections.List<com.surrealdb.kotlin.core.api.data.Geometry.Point>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.data/Geometry.Line.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.data/Geometry.Line.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.data/Geometry.Line.toString|toString(){}[0]
+
+        final object Companion { // com.surrealdb.kotlin.core.api.data/Geometry.Line.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<com.surrealdb.kotlin.core.api.data/Geometry.Line> // com.surrealdb.kotlin.core.api.data/Geometry.Line.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class MultiLine : com.surrealdb.kotlin.core.api.data/Geometry { // com.surrealdb.kotlin.core.api.data/Geometry.MultiLine|null[0]
+        constructor <init>(kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Line>) // com.surrealdb.kotlin.core.api.data/Geometry.MultiLine.<init>|<init>(kotlin.collections.List<com.surrealdb.kotlin.core.api.data.Geometry.Line>){}[0]
+
+        final val lines // com.surrealdb.kotlin.core.api.data/Geometry.MultiLine.lines|{}lines[0]
+            final fun <get-lines>(): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Line> // com.surrealdb.kotlin.core.api.data/Geometry.MultiLine.lines.<get-lines>|<get-lines>(){}[0]
+
+        final fun component1(): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Line> // com.surrealdb.kotlin.core.api.data/Geometry.MultiLine.component1|component1(){}[0]
+        final fun copy(kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Line> = ...): com.surrealdb.kotlin.core.api.data/Geometry.MultiLine // com.surrealdb.kotlin.core.api.data/Geometry.MultiLine.copy|copy(kotlin.collections.List<com.surrealdb.kotlin.core.api.data.Geometry.Line>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.data/Geometry.MultiLine.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.data/Geometry.MultiLine.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.data/Geometry.MultiLine.toString|toString(){}[0]
+
+        final object Companion { // com.surrealdb.kotlin.core.api.data/Geometry.MultiLine.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<com.surrealdb.kotlin.core.api.data/Geometry.MultiLine> // com.surrealdb.kotlin.core.api.data/Geometry.MultiLine.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class MultiPoint : com.surrealdb.kotlin.core.api.data/Geometry { // com.surrealdb.kotlin.core.api.data/Geometry.MultiPoint|null[0]
+        constructor <init>(kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Point>) // com.surrealdb.kotlin.core.api.data/Geometry.MultiPoint.<init>|<init>(kotlin.collections.List<com.surrealdb.kotlin.core.api.data.Geometry.Point>){}[0]
+
+        final val points // com.surrealdb.kotlin.core.api.data/Geometry.MultiPoint.points|{}points[0]
+            final fun <get-points>(): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Point> // com.surrealdb.kotlin.core.api.data/Geometry.MultiPoint.points.<get-points>|<get-points>(){}[0]
+
+        final fun component1(): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Point> // com.surrealdb.kotlin.core.api.data/Geometry.MultiPoint.component1|component1(){}[0]
+        final fun copy(kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Point> = ...): com.surrealdb.kotlin.core.api.data/Geometry.MultiPoint // com.surrealdb.kotlin.core.api.data/Geometry.MultiPoint.copy|copy(kotlin.collections.List<com.surrealdb.kotlin.core.api.data.Geometry.Point>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.data/Geometry.MultiPoint.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.data/Geometry.MultiPoint.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.data/Geometry.MultiPoint.toString|toString(){}[0]
+
+        final object Companion { // com.surrealdb.kotlin.core.api.data/Geometry.MultiPoint.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<com.surrealdb.kotlin.core.api.data/Geometry.MultiPoint> // com.surrealdb.kotlin.core.api.data/Geometry.MultiPoint.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class MultiPolygon : com.surrealdb.kotlin.core.api.data/Geometry { // com.surrealdb.kotlin.core.api.data/Geometry.MultiPolygon|null[0]
+        constructor <init>(kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Polygon>) // com.surrealdb.kotlin.core.api.data/Geometry.MultiPolygon.<init>|<init>(kotlin.collections.List<com.surrealdb.kotlin.core.api.data.Geometry.Polygon>){}[0]
+
+        final val polygons // com.surrealdb.kotlin.core.api.data/Geometry.MultiPolygon.polygons|{}polygons[0]
+            final fun <get-polygons>(): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Polygon> // com.surrealdb.kotlin.core.api.data/Geometry.MultiPolygon.polygons.<get-polygons>|<get-polygons>(){}[0]
+
+        final fun component1(): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Polygon> // com.surrealdb.kotlin.core.api.data/Geometry.MultiPolygon.component1|component1(){}[0]
+        final fun copy(kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Polygon> = ...): com.surrealdb.kotlin.core.api.data/Geometry.MultiPolygon // com.surrealdb.kotlin.core.api.data/Geometry.MultiPolygon.copy|copy(kotlin.collections.List<com.surrealdb.kotlin.core.api.data.Geometry.Polygon>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.data/Geometry.MultiPolygon.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.data/Geometry.MultiPolygon.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.data/Geometry.MultiPolygon.toString|toString(){}[0]
+
+        final object Companion { // com.surrealdb.kotlin.core.api.data/Geometry.MultiPolygon.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<com.surrealdb.kotlin.core.api.data/Geometry.MultiPolygon> // com.surrealdb.kotlin.core.api.data/Geometry.MultiPolygon.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Point : com.surrealdb.kotlin.core.api.data/Geometry { // com.surrealdb.kotlin.core.api.data/Geometry.Point|null[0]
+        constructor <init>(kotlin/Double, kotlin/Double) // com.surrealdb.kotlin.core.api.data/Geometry.Point.<init>|<init>(kotlin.Double;kotlin.Double){}[0]
+
+        final val latitude // com.surrealdb.kotlin.core.api.data/Geometry.Point.latitude|{}latitude[0]
+            final fun <get-latitude>(): kotlin/Double // com.surrealdb.kotlin.core.api.data/Geometry.Point.latitude.<get-latitude>|<get-latitude>(){}[0]
+        final val longitude // com.surrealdb.kotlin.core.api.data/Geometry.Point.longitude|{}longitude[0]
+            final fun <get-longitude>(): kotlin/Double // com.surrealdb.kotlin.core.api.data/Geometry.Point.longitude.<get-longitude>|<get-longitude>(){}[0]
+
+        final fun component1(): kotlin/Double // com.surrealdb.kotlin.core.api.data/Geometry.Point.component1|component1(){}[0]
+        final fun component2(): kotlin/Double // com.surrealdb.kotlin.core.api.data/Geometry.Point.component2|component2(){}[0]
+        final fun copy(kotlin/Double = ..., kotlin/Double = ...): com.surrealdb.kotlin.core.api.data/Geometry.Point // com.surrealdb.kotlin.core.api.data/Geometry.Point.copy|copy(kotlin.Double;kotlin.Double){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.data/Geometry.Point.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.data/Geometry.Point.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.data/Geometry.Point.toString|toString(){}[0]
+
+        final object Companion { // com.surrealdb.kotlin.core.api.data/Geometry.Point.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<com.surrealdb.kotlin.core.api.data/Geometry.Point> // com.surrealdb.kotlin.core.api.data/Geometry.Point.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final class Polygon : com.surrealdb.kotlin.core.api.data/Geometry { // com.surrealdb.kotlin.core.api.data/Geometry.Polygon|null[0]
+        constructor <init>(kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Line>) // com.surrealdb.kotlin.core.api.data/Geometry.Polygon.<init>|<init>(kotlin.collections.List<com.surrealdb.kotlin.core.api.data.Geometry.Line>){}[0]
+
+        final val rings // com.surrealdb.kotlin.core.api.data/Geometry.Polygon.rings|{}rings[0]
+            final fun <get-rings>(): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Line> // com.surrealdb.kotlin.core.api.data/Geometry.Polygon.rings.<get-rings>|<get-rings>(){}[0]
+
+        final fun component1(): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Line> // com.surrealdb.kotlin.core.api.data/Geometry.Polygon.component1|component1(){}[0]
+        final fun copy(kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Geometry.Line> = ...): com.surrealdb.kotlin.core.api.data/Geometry.Polygon // com.surrealdb.kotlin.core.api.data/Geometry.Polygon.copy|copy(kotlin.collections.List<com.surrealdb.kotlin.core.api.data.Geometry.Line>){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.data/Geometry.Polygon.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.data/Geometry.Polygon.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.data/Geometry.Polygon.toString|toString(){}[0]
+
+        final object Companion { // com.surrealdb.kotlin.core.api.data/Geometry.Polygon.Companion|null[0]
+            final fun serializer(): kotlinx.serialization/KSerializer<com.surrealdb.kotlin.core.api.data/Geometry.Polygon> // com.surrealdb.kotlin.core.api.data/Geometry.Polygon.Companion.serializer|serializer(){}[0]
+        }
+    }
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // com.surrealdb.kotlin.core.api.data/Geometry.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.surrealdb.kotlin.core.api.data/Geometry> // com.surrealdb.kotlin.core.api.data/Geometry.Companion.serializer|serializer(){}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // com.surrealdb.kotlin.core.api.data/Geometry.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
 sealed interface com.surrealdb.kotlin.core.api.data/RecordKey { // com.surrealdb.kotlin.core.api.data/RecordKey|null[0]
     final class Array : com.surrealdb.kotlin.core.api.data/RecordKey { // com.surrealdb.kotlin.core.api.data/RecordKey.Array|null[0]
         constructor <init>(kotlinx.serialization.json/JsonArray) // com.surrealdb.kotlin.core.api.data/RecordKey.Array.<init>|<init>(kotlinx.serialization.json.JsonArray){}[0]

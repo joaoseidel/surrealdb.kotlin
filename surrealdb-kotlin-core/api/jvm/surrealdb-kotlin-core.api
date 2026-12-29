@@ -304,6 +304,128 @@ public final class com/surrealdb/kotlin/core/api/data/FieldPath {
 	public final synthetic fun unbox-impl ()Ljava/lang/String;
 }
 
+public abstract interface class com/surrealdb/kotlin/core/api/data/Geometry {
+	public static final field Companion Lcom/surrealdb/kotlin/core/api/data/Geometry$Companion;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$Collection : com/surrealdb/kotlin/core/api/data/Geometry {
+	public static final field Companion Lcom/surrealdb/kotlin/core/api/data/Geometry$Collection$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lcom/surrealdb/kotlin/core/api/data/Geometry$Collection;
+	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/core/api/data/Geometry$Collection;Ljava/util/List;ILjava/lang/Object;)Lcom/surrealdb/kotlin/core/api/data/Geometry$Collection;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGeometries ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$Collection$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$Line : com/surrealdb/kotlin/core/api/data/Geometry {
+	public static final field Companion Lcom/surrealdb/kotlin/core/api/data/Geometry$Line$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lcom/surrealdb/kotlin/core/api/data/Geometry$Line;
+	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/core/api/data/Geometry$Line;Ljava/util/List;ILjava/lang/Object;)Lcom/surrealdb/kotlin/core/api/data/Geometry$Line;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPoints ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$Line$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$MultiLine : com/surrealdb/kotlin/core/api/data/Geometry {
+	public static final field Companion Lcom/surrealdb/kotlin/core/api/data/Geometry$MultiLine$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lcom/surrealdb/kotlin/core/api/data/Geometry$MultiLine;
+	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/core/api/data/Geometry$MultiLine;Ljava/util/List;ILjava/lang/Object;)Lcom/surrealdb/kotlin/core/api/data/Geometry$MultiLine;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLines ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$MultiLine$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$MultiPoint : com/surrealdb/kotlin/core/api/data/Geometry {
+	public static final field Companion Lcom/surrealdb/kotlin/core/api/data/Geometry$MultiPoint$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lcom/surrealdb/kotlin/core/api/data/Geometry$MultiPoint;
+	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/core/api/data/Geometry$MultiPoint;Ljava/util/List;ILjava/lang/Object;)Lcom/surrealdb/kotlin/core/api/data/Geometry$MultiPoint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPoints ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$MultiPoint$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$MultiPolygon : com/surrealdb/kotlin/core/api/data/Geometry {
+	public static final field Companion Lcom/surrealdb/kotlin/core/api/data/Geometry$MultiPolygon$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lcom/surrealdb/kotlin/core/api/data/Geometry$MultiPolygon;
+	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/core/api/data/Geometry$MultiPolygon;Ljava/util/List;ILjava/lang/Object;)Lcom/surrealdb/kotlin/core/api/data/Geometry$MultiPolygon;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPolygons ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$MultiPolygon$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$Point : com/surrealdb/kotlin/core/api/data/Geometry {
+	public static final field Companion Lcom/surrealdb/kotlin/core/api/data/Geometry$Point$Companion;
+	public fun <init> (DD)V
+	public final fun component1 ()D
+	public final fun component2 ()D
+	public final fun copy (DD)Lcom/surrealdb/kotlin/core/api/data/Geometry$Point;
+	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/core/api/data/Geometry$Point;DDILjava/lang/Object;)Lcom/surrealdb/kotlin/core/api/data/Geometry$Point;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getLatitude ()D
+	public final fun getLongitude ()D
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$Point$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$Polygon : com/surrealdb/kotlin/core/api/data/Geometry {
+	public static final field Companion Lcom/surrealdb/kotlin/core/api/data/Geometry$Polygon$Companion;
+	public fun <init> (Ljava/util/List;)V
+	public final fun component1 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;)Lcom/surrealdb/kotlin/core/api/data/Geometry$Polygon;
+	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/core/api/data/Geometry$Polygon;Ljava/util/List;ILjava/lang/Object;)Lcom/surrealdb/kotlin/core/api/data/Geometry$Polygon;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRings ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/Geometry$Polygon$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public abstract interface class com/surrealdb/kotlin/core/api/data/LiveQueryFilter {
 	public abstract fun getLiveQueryBindings ()Ljava/util/Map;
 	public abstract fun getLiveQuerySurql ()Ljava/lang/String;

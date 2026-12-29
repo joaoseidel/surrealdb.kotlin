@@ -5,6 +5,7 @@ import com.surrealdb.kotlin.core.api.Database
 import com.surrealdb.kotlin.core.api.Namespace
 import com.surrealdb.kotlin.core.api.Session
 import com.surrealdb.kotlin.core.api.Surreal
+import com.surrealdb.kotlin.core.api.data.Geometry
 import com.surrealdb.kotlin.core.api.data.Row
 import com.surrealdb.kotlin.query.api.data.Field
 import com.surrealdb.kotlin.query.api.data.Table
@@ -25,12 +26,15 @@ private object Sites : Table("tv_site") {
     val visits by field<List<Instant>>()
     val code by field<Uuid>()
     val codes by field<List<Uuid>>()
+    val spot by field<Geometry.Point>()
+    val shape by field<Geometry>()
 }
 
 @Serializable
 private data class Site(
     val opened: Instant? = null,
     val code: Uuid? = null,
+    val spot: Geometry.Point? = null,
 )
 
 private suspend fun Query.theRecord(): Row = awaitSingleOrNull() ?: error("the statement answered with no record")
@@ -160,6 +164,66 @@ class TypedValueIntegrationTest :
                         val lookup = db.select(Sites).where { code eq uuid }.compile()
 
                         db.query(lookup.appendLiteral(" EXPLAIN")).toString() shouldContain "IndexScan"
+                    }
+                }
+            }
+
+            context("a geometry") {
+                val london = Geometry.Point(-0.118092, 51.509865)
+                val square =
+                    Geometry.Line(
+                        listOf(-10.0 to 40.0, 10.0 to 40.0, 10.0 to 60.0, -10.0 to 60.0, -10.0 to 40.0)
+                            .map { (longitude, latitude) -> Geometry.Point(longitude, latitude) },
+                    )
+                val everyKind =
+                    mapOf(
+                        "point" to london,
+                        "line" to square,
+                        "polygon" to Geometry.Polygon(listOf(square)),
+                        "multipoint" to Geometry.MultiPoint(listOf(london, london)),
+                        "multiline" to Geometry.MultiLine(listOf(square)),
+                        "multipolygon" to Geometry.MultiPolygon(listOf(Geometry.Polygon(listOf(square)))),
+                        "collection" to Geometry.Collection(listOf(london, Geometry.Collection(listOf(square)))),
+                    )
+
+                should("round-trip every kind through set, where and a template") {
+                    everyKind.forEach { (kind, geometry) ->
+                        onServer { db -> db.roundTrip(Sites.shape, geometry, "geometry<$kind>") }
+                    }
+                }
+
+                should("be stored as a geometry by content, merge and patch") {
+                    everyKind.forEach { (kind, geometry) ->
+                        onServer { db -> db.travelInPayloads(Sites.shape, geometry, "geometry<$kind>") }
+                    }
+                }
+
+                should("decode into a class as the kind it declares") {
+                    onServer { db ->
+                        db.create(Sites["set"]).set { it[spot] = london }.await()
+
+                        db.select(Sites["set"]).decodeAs<Site>().awaitSingleOrNull() shouldBe Site(spot = london)
+                    }
+                }
+
+                should("take part in the server's own geometry operators through raw") {
+                    onServer { db ->
+                        db.create(Sites["set"]).set { it[spot] = london }.await()
+                        val area = Geometry.Polygon(listOf(square))
+
+                        db
+                            .select(Sites)
+                            .where { raw { "${Sites.spot} INSIDE ${bind(area)}" } }
+                            .theRecord()[Sites.spot] shouldBe london
+                    }
+                }
+
+                should("come back closed when a ring was written open") {
+                    onServer { db ->
+                        val open = Geometry.Polygon(listOf(Geometry.Line(square.points.dropLast(1))))
+                        db.create(Sites["set"]).set { it[shape] = open }.await()
+
+                        db.select(Sites["set"]).theRecord()[Sites.shape] shouldBe Geometry.Polygon(listOf(square))
                     }
                 }
             }
