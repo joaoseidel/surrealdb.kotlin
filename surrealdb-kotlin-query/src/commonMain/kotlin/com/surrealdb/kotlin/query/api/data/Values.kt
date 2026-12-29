@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 /**
  * Write [value] as SurrealQL. What JSON carries is bound as it is, and a kind
@@ -35,6 +36,12 @@ internal fun renderValue(
             literal(")")
         }
 
+        is Uuid -> {
+            literal("type::uuid(")
+            bind(JsonPrimitive(value.toString()))
+            literal(")")
+        }
+
         is Collection<*> if value.any { it.isSurql() } -> {
             literal("[")
             value.forEachIndexed { index, element ->
@@ -52,7 +59,7 @@ internal fun renderValue(
 
 private fun Any?.isSurql(): Boolean =
     when (this) {
-        is Target, is Instant -> true
+        is Target, is Instant, is Uuid -> true
         is Collection<*> -> any { it.isSurql() }
         else -> false
     }

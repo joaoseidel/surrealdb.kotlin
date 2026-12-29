@@ -1,0 +1,167 @@
+package com.surrealdb.kotlin.query.api.query
+
+import com.surrealdb.kotlin.core.api.Credentials
+import com.surrealdb.kotlin.core.api.Database
+import com.surrealdb.kotlin.core.api.Namespace
+import com.surrealdb.kotlin.core.api.Session
+import com.surrealdb.kotlin.core.api.Surreal
+import com.surrealdb.kotlin.core.api.data.Row
+import com.surrealdb.kotlin.query.api.data.Field
+import com.surrealdb.kotlin.query.api.data.Table
+import com.surrealdb.kotlin.query.api.data.get
+import com.surrealdb.kotlin.query.api.integrationEndpoint
+import com.surrealdb.kotlin.query.api.integrationTestConfig
+import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.Serializable
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
+
+private object Sites : Table("tv_site") {
+    val id = recordId()
+    val opened by field<Instant>()
+    val visits by field<List<Instant>>()
+    val code by field<Uuid>()
+    val codes by field<List<Uuid>>()
+}
+
+@Serializable
+private data class Site(
+    val opened: Instant? = null,
+    val code: Uuid? = null,
+)
+
+private suspend fun Query.theRecord(): Row = awaitSingleOrNull() ?: error("the statement answered with no record")
+
+private fun onServer(block: suspend (Session) -> Unit) {
+    runBlocking {
+        val client = Surreal(Surreal.Config(url = integrationEndpoint()))
+        val db = client.session()
+        try {
+            db.signin(Credentials.RootUser("root", "root"))
+            db.use(Namespace("main"), Database("main"))
+            db.query(surql("DEFINE TABLE OVERWRITE ${Sites.tableName} SCHEMALESS"))
+            db.query(surql("DELETE ${Sites.tableName}"))
+
+            block(db)
+        } finally {
+            client.close()
+        }
+    }
+}
+
+/** Write [value] with `set`, find it with `where` and with a template, and read it back as it was. */
+private suspend inline fun <reified V> Session.roundTrip(
+    field: Field<V>,
+    value: V,
+    kind: String,
+) {
+    create(Sites["set"]).set { it[field] = value }.await()
+
+    select(Sites).where { field eq value }.await().map { it[field] } shouldBe listOf(value)
+    select(Sites)
+        .where { raw { "$field = ${bind(value)} AND type::of($field) = ${bind(kind)}" } }
+        .await()
+        .map { it[field] } shouldBe listOf(value)
+}
+
+/** Write [value] with each verb that carries a JSON payload, and expect the kind [kind] in all three. */
+private suspend inline fun <reified V> Session.travelInPayloads(
+    field: Field<V>,
+    value: V,
+    kind: String,
+) {
+    create(Sites["content"]).content { it[field] = value }.await()
+    create(Sites["merge"]).await()
+    merge(Sites["merge"]) { it[field] = value }.await()
+    create(Sites["patch"]).await()
+    patch(Sites["patch"]) { it.add(field, value) }.await()
+
+    select(Sites)
+        .where { raw { "type::of($field) = ${bind(kind)}" } }
+        .await()
+        .map { it[field] } shouldBe listOf(value, value, value)
+}
+
+/**
+ * Each typed value against a live SurrealDB. The table is SCHEMALESS on
+ * purpose: nothing there coerces text into the kind a field declares, so a
+ * value stored as the wrong kind stays wrong and `type::of` says so.
+ */
+class TypedValueIntegrationTest :
+    ShouldSpec(
+        {
+            defaultTestConfig = integrationTestConfig
+
+            context("a datetime") {
+                val moment = Instant.parse("2024-01-02T03:04:05.123456789Z")
+
+                should("round-trip to the nanosecond through set, where, a template and a class") {
+                    onServer { db ->
+                        db.roundTrip(Sites.opened, moment, "datetime")
+
+                        db.select(Sites["set"]).decodeAs<Site>().awaitSingleOrNull() shouldBe
+                            Site(opened = moment)
+                    }
+                }
+
+                should("keep a year outside four digits") {
+                    onServer { db ->
+                        db.roundTrip(Sites.opened, Instant.parse("+10000-01-01T00:00:00Z"), "datetime")
+                    }
+                }
+
+                should("be stored as a datetime by content, merge and patch") {
+                    onServer { db -> db.travelInPayloads(Sites.opened, moment, "datetime") }
+                }
+
+                should("be found in and appended to an array") {
+                    onServer { db ->
+                        db.create(Sites["set"]).set { it[visits] = listOf(moment) }.await()
+                        db.update(Sites["set"]).set { it[visits] += Instant.DISTANT_PAST }.await()
+
+                        db.select(Sites).where { visits contains moment }.theRecord()[Sites.visits] shouldBe
+                            listOf(moment, Instant.DISTANT_PAST)
+                    }
+                }
+            }
+
+            context("a uuid") {
+                val uuid = Uuid.parse("0196a3c2-1234-7abc-8def-0123456789ab")
+
+                should("round-trip through set, where, a template and a class") {
+                    onServer { db ->
+                        db.roundTrip(Sites.code, uuid, "uuid")
+
+                        db.select(Sites["set"]).decodeAs<Site>().awaitSingleOrNull() shouldBe
+                            Site(code = uuid)
+                    }
+                }
+
+                should("be stored as a uuid by content, merge and patch") {
+                    onServer { db -> db.travelInPayloads(Sites.code, uuid, "uuid") }
+                }
+
+                should("be found in and appended to an array") {
+                    onServer { db ->
+                        db.create(Sites["set"]).set { it[codes] = listOf(uuid) }.await()
+                        db.update(Sites["set"]).set { it[codes] += Uuid.NIL }.await()
+
+                        db.select(Sites).where { codes contains Uuid.NIL }.theRecord()[Sites.codes] shouldBe
+                            listOf(uuid, Uuid.NIL)
+                    }
+                }
+
+                should("read the index on the field it is compared with") {
+                    onServer { db ->
+                        db.query(surql("DEFINE INDEX OVERWRITE tv_code ON ${Sites.tableName} FIELDS code"))
+                        val lookup = db.select(Sites).where { code eq uuid }.compile()
+
+                        db.query(lookup.appendLiteral(" EXPLAIN")).toString() shouldContain "IndexScan"
+                    }
+                }
+            }
+        },
+    )
