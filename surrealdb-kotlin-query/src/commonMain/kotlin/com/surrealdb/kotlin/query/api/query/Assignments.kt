@@ -8,6 +8,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
 import kotlin.time.Instant
+import kotlin.uuid.Uuid
 
 internal class Assignment(
     val field: Field<*>,
@@ -55,17 +56,15 @@ public class Assignments internal constructor(
         ArrayField(this, field) { element -> encode(element) }
 
     /**
-     * A value the renderer already understands is kept as it is, so a link
-     * still renders as `type::record(…)` and a datetime as `type::datetime(…)`
-     * rather than as an object or a string that the field's type refuses.
-     * Everything else
+     * A value the renderer names is kept as it is, so a link still renders as
+     * `type::record(…)` and a datetime as `type::datetime(…)`. Everything else
      * is encoded with the context's [Json], which is what lets a composite be
      * assigned without the field carrying a serializer.
      */
     @PublishedApi
     internal inline fun <reified V> encode(value: V): Any? =
         when (value) {
-            is Target, is Instant -> value
+            is Target, is Instant, is Uuid -> value
             else -> json.encodeToJsonElement(serializer<V>(), value)
         }
 
