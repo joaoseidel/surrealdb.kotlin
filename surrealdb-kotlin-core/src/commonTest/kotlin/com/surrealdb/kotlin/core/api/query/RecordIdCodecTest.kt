@@ -219,6 +219,31 @@ class RecordIdCodecTest :
                         )
                 }
 
+                should("read a datetime element to its text and write it back, so the id names the same record") {
+                    val reading =
+                        RecordId(
+                            "weather",
+                            RecordKey.Array(
+                                buildJsonArray {
+                                    add("London")
+                                    add("2024-01-02T03:04:05.100Z")
+                                },
+                            ),
+                        )
+
+                    parseRecordId("weather:['London', d'2024-01-02T03:04:05.100Z']") shouldBe reading
+                    reading.toString() shouldBe "weather:['London', d'2024-01-02T03:04:05.100Z']"
+                }
+
+                should("write datetime text at any offset, and a bare date, as the UTC datetime the server stores") {
+                    fun spelled(text: String) =
+                        RecordId("weather", RecordKey.Array(buildJsonArray { add(text) })).toString()
+
+                    spelled("2024-01-02T03:04:05+02:00") shouldBe "weather:[d'2024-01-02T01:04:05Z']"
+                    spelled("2024-01-02") shouldBe "weather:[d'2024-01-02T00:00:00Z']"
+                    spelled("2024-01-02T03:04Z") shouldBe "weather:['2024-01-02T03:04Z']"
+                }
+
                 should("read nested arrays and objects") {
                     parseRecordId("person:[{ a: 1 }, [1, 2]]") shouldBe
                         RecordId(
@@ -316,6 +341,22 @@ class RecordIdCodecTest :
                                 },
                             ),
                         )
+                }
+
+                should("read a datetime field to its text and write it back as a datetime") {
+                    val spelled = "weather:{ at: d'2024-01-02T03:04:05Z', city: 'London' }"
+
+                    parseRecordId(spelled) shouldBe
+                        RecordId(
+                            "weather",
+                            RecordKey.Object(
+                                buildJsonObject {
+                                    put("at", JsonPrimitive("2024-01-02T03:04:05Z"))
+                                    put("city", JsonPrimitive("London"))
+                                },
+                            ),
+                        )
+                    parseRecordId(spelled).toString() shouldBe spelled
                 }
 
                 should("equal the same fields in another order, because the server sorts them") {
