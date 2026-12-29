@@ -451,6 +451,33 @@ sealed interface com.surrealdb.kotlin.core.api/Credentials { // com.surrealdb.ko
     }
 }
 
+final class <#A: out kotlin/Any> com.surrealdb.kotlin.core.api.data/Range { // com.surrealdb.kotlin.core.api.data/Range|null[0]
+    constructor <init>(#A?, #A?, kotlin/Boolean = ..., kotlin/Boolean = ...) // com.surrealdb.kotlin.core.api.data/Range.<init>|<init>(1:0?;1:0?;kotlin.Boolean;kotlin.Boolean){}[0]
+
+    final val end // com.surrealdb.kotlin.core.api.data/Range.end|{}end[0]
+        final fun <get-end>(): #A? // com.surrealdb.kotlin.core.api.data/Range.end.<get-end>|<get-end>(){}[0]
+    final val includeEnd // com.surrealdb.kotlin.core.api.data/Range.includeEnd|{}includeEnd[0]
+        final fun <get-includeEnd>(): kotlin/Boolean // com.surrealdb.kotlin.core.api.data/Range.includeEnd.<get-includeEnd>|<get-includeEnd>(){}[0]
+    final val includeStart // com.surrealdb.kotlin.core.api.data/Range.includeStart|{}includeStart[0]
+        final fun <get-includeStart>(): kotlin/Boolean // com.surrealdb.kotlin.core.api.data/Range.includeStart.<get-includeStart>|<get-includeStart>(){}[0]
+    final val start // com.surrealdb.kotlin.core.api.data/Range.start|{}start[0]
+        final fun <get-start>(): #A? // com.surrealdb.kotlin.core.api.data/Range.start.<get-start>|<get-start>(){}[0]
+
+    final fun component1(): #A? // com.surrealdb.kotlin.core.api.data/Range.component1|component1(){}[0]
+    final fun component2(): #A? // com.surrealdb.kotlin.core.api.data/Range.component2|component2(){}[0]
+    final fun component3(): kotlin/Boolean // com.surrealdb.kotlin.core.api.data/Range.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // com.surrealdb.kotlin.core.api.data/Range.component4|component4(){}[0]
+    final fun copy(#A? = ..., #A? = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): com.surrealdb.kotlin.core.api.data/Range<#A> // com.surrealdb.kotlin.core.api.data/Range.copy|copy(1:0?;1:0?;kotlin.Boolean;kotlin.Boolean){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.data/Range.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.data/Range.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.data/Range.toString|toString(){}[0]
+
+    final object Companion : kotlinx.serialization.internal/SerializerFactory { // com.surrealdb.kotlin.core.api.data/Range.Companion|null[0]
+        final fun <#A2: kotlin/Any?> serializer(kotlinx.serialization/KSerializer<#A2>): kotlinx.serialization/KSerializer<com.surrealdb.kotlin.core.api.data/Range<#A2>> // com.surrealdb.kotlin.core.api.data/Range.Companion.serializer|serializer(kotlinx.serialization.KSerializer<0:0>){0§<kotlin.Any?>}[0]
+        final fun serializer(kotlin/Array<out kotlinx.serialization/KSerializer<*>>...): kotlinx.serialization/KSerializer<*> // com.surrealdb.kotlin.core.api.data/Range.Companion.serializer|serializer(kotlin.Array<out|kotlinx.serialization.KSerializer<*>>...){}[0]
+    }
+}
+
 final class com.surrealdb.kotlin.core.api.data/FileRef { // com.surrealdb.kotlin.core.api.data/FileRef|null[0]
     constructor <init>(kotlin/String, kotlin/String) // com.surrealdb.kotlin.core.api.data/FileRef.<init>|<init>(kotlin.String;kotlin.String){}[0]
 

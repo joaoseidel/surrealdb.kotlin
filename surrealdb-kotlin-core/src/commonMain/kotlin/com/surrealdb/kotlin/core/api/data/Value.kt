@@ -237,6 +237,29 @@ internal class SurqlReader(
         return file
     }
 
+    fun readRange(): Range<JsonElement> {
+        val start = if (atRangeOperator()) null else readBound()
+        val includeStart = text.getOrNull(at) != '>'
+        if (!includeStart) at++
+        expect('.')
+        expect('.')
+        val includeEnd = text.getOrNull(at) == '='
+        if (includeEnd) at++
+        val end = if (at >= text.length) null else readBound()
+        expectEnd()
+        return Range(start, end, includeStart, includeEnd)
+    }
+
+    private fun atRangeOperator(): Boolean = text.startsWith("..", at)
+
+    private fun readBound(): JsonElement {
+        if (text.getOrNull(at) != '(') return readValue { it == '>' || atRangeOperator() }
+        at++
+        val record = parseRecordId(readBareUntil { it == ')' })
+        expect(')')
+        return JsonPrimitive(record.toString())
+    }
+
     private fun readString(): String {
         val quote = text.getOrNull(at)
         if (quote != '\'' && quote != '"') throw SerializationException("Expected a string in $what '$text'")
@@ -339,7 +362,7 @@ internal class SurqlReader(
                 when (text.getOrNull(at)) {
                     '"', '\'' -> readQuoted(text[at])
                     '`' -> readQuoted('`')
-                    else -> readBareUntil(':').trim()
+                    else -> readBareUntil { it == ':' }.trim()
                 }
             skipSpace()
             if (text.getOrNull(at) !=
@@ -368,7 +391,7 @@ internal class SurqlReader(
         }
     }
 
-    private fun readValue(): JsonElement {
+    private fun readValue(stop: (Char) -> Boolean = { it in ",]}" }): JsonElement {
         skipSpace()
         return when {
             at >= text.length -> {
@@ -393,12 +416,12 @@ internal class SurqlReader(
             }
 
             else -> {
-                readBareUntil(',', ']', '}').trim().toBareElement()
+                readBareUntil(stop).trim().toBareElement()
             }
         }
     }
 
-    private fun readBareUntil(vararg stops: Char): String {
+    private fun readBareUntil(stop: (Char) -> Boolean): String {
         val start = at
         var depth = 0
         while (at < text.length) {
@@ -417,7 +440,7 @@ internal class SurqlReader(
                     depth--
                 }
 
-                depth == 0 && char in stops -> {
+                depth == 0 && stop(char) -> {
                     break
                 }
             }

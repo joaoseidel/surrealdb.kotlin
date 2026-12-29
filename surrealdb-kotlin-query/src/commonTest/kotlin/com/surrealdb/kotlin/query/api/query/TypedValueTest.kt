@@ -2,6 +2,8 @@ package com.surrealdb.kotlin.query.api.query
 
 import com.surrealdb.kotlin.core.api.data.FileRef
 import com.surrealdb.kotlin.core.api.data.Geometry
+import com.surrealdb.kotlin.core.api.data.Range
+import com.surrealdb.kotlin.core.api.data.RecordId
 import com.surrealdb.kotlin.core.api.data.Row
 import com.surrealdb.kotlin.query.api.data.Field
 import com.surrealdb.kotlin.query.api.data.Table
@@ -21,6 +23,7 @@ import kotlin.uuid.Uuid
 
 private object Landmarks : Table("landmark") {
     val opened by field<Instant>()
+    val owners by field<Range<RecordId>>()
     val visits by field<List<Instant>>()
     val code by field<Uuid>()
     val codes by field<List<Uuid>>()
@@ -28,6 +31,9 @@ private object Landmarks : Table("landmark") {
     val shape by field<Geometry>()
     val doc by field<FileRef>()
     val docs by field<List<FileRef>>()
+    val span by field<Range<Int>>()
+    val spans by field<List<Range<Int>>>()
+    val season by field<Range<Instant>>()
 }
 
 private val context = RecordingContext()
@@ -156,6 +162,36 @@ class TypedValueTest :
 
                 should("be refused by content, which sends JSON") {
                     shouldThrow<SerializationException> { context.create(Landmarks).content { it[doc] = file } }
+                }
+            }
+
+            context("a range") {
+                should("be written with SurrealQL's operators between bound values, wherever a value goes") {
+                    spellings(Landmarks.span, Range(1, 5)) shouldAllBe "(?..?)"
+                    spellings(Landmarks.span, Range(1, 5, includeEnd = true)) shouldAllBe "(?..=?)"
+                    spellings(Landmarks.span, Range(1, 5, includeStart = false)) shouldAllBe "(?>..?)"
+                    spellings(Landmarks.span, Range(1, null, includeEnd = true)) shouldAllBe "(?..)"
+                    spellings(Landmarks.span, Range(null, 5, includeStart = false)) shouldAllBe "(..?)"
+                    spellings(Landmarks.span, Range(null, null)) shouldAllBe "(..)"
+                    surqlTemplate { bind(Range(1, 5)) }.bindings.values.toList() shouldBe
+                        listOf(JsonPrimitive(1), JsonPrimitive(5))
+                }
+
+                should("name a bound the way it names the value on its own") {
+                    spellings(Landmarks.season, Range(Instant.DISTANT_PAST, Instant.DISTANT_FUTURE)) shouldAllBe
+                        "(type::datetime(?)..type::datetime(?))"
+                    with(Landmarks) { owners eq Range(RecordId("user", 1), null) }.toSurQL().surql shouldBe
+                        "(owners = (type::record(\$_0, \$_1)..))"
+                }
+
+                should("be written one by one inside a collection") {
+                    spellings(Landmarks.spans, listOf(Range(1, 2), Range(3, 4))) shouldAllBe "[(?..?), (?..?)]"
+                }
+
+                should("be refused by content, which sends JSON") {
+                    shouldThrow<SerializationException> {
+                        context.create(Landmarks).content { it[span] = Range(1, 5) }
+                    }
                 }
             }
         },
