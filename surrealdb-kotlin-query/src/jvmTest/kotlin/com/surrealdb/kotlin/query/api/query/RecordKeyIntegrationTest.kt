@@ -76,7 +76,7 @@ private fun overWebSocket(block: suspend (Surreal, Session) -> Unit) =
     onServer(integrationEndpoint().replace("http://", "ws://").replace("https://", "wss://"), block)
 
 /**
- * Every kind of key, against SurrealDB 3.2.4: created through a RecordId,
+ * Every kind of key, against a live SurrealDB: created through a RecordId,
  * read back as the same RecordId, found through a where clause, decoded
  * into a class, and told apart from the record whose key merely looks the
  * same. The pairs that must differ are the ones the server keeps as two
@@ -236,6 +236,20 @@ class RecordKeyIntegrationTest :
                         viaContent shouldBe withUuidText
                         viaSet shouldBe withUuidText
                         db.select(viaContent).theRecord()[Items.kind] shouldBe "target"
+                    }
+                }
+
+                should("find and link the record again when an element is a datetime") {
+                    onServer { _, db ->
+                        db.query(surql("CREATE rk_item:['London', d'2024-01-02T03:04:05.1Z'] SET kind = 'reading'"))
+                        val id = db.select(Items).theRecord()[Items.id]
+
+                        db.create(Items["via-content"]).content { it[link] = id }.await()
+
+                        db.select(id).theRecord()[Items.kind] shouldBe "reading"
+                        db
+                            .select(db.select(Items["via-content"]).theRecord()[Items.link])
+                            .theRecord()[Items.kind] shouldBe "reading"
                     }
                 }
 

@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.time.Instant
 
 /**
  * A database target that can be rendered safely in a statement. Implementations
@@ -60,9 +61,10 @@ public sealed interface RecordKey {
      * An array key, `user:['a', 1]`, holding what JSON can carry.
      *
      * SurrealDB reads the elements the way it reads a bound value: a string
-     * shaped like a uuid becomes a uuid, and one shaped like `table:key`
-     * becomes a record. [toString] spells those two the same way, so a key
-     * bound as a target and one written as a link name the same record.
+     * shaped like a uuid becomes a uuid, one shaped like a datetime becomes a
+     * datetime, and one shaped like `table:key` becomes a record. [toString]
+     * spells them the same way, so a key bound as a target and one written as
+     * a link name the same record.
      */
     public data class Array(
         public val value: JsonArray,
@@ -210,7 +212,10 @@ private class RecordIdReader(
         if (at != text.length) throw SerializationException("Trailing text after the key of record id '$text'")
     }
 
-    private fun startsUuid(): Boolean = text[at] == 'u' && text.getOrNull(at + 1).let { it == '\'' || it == '"' }
+    private fun startsUuid(): Boolean = startsQuoted('u')
+
+    private fun startsQuoted(kind: Char): Boolean =
+        text[at] == kind && text.getOrNull(at + 1).let { it == '\'' || it == '"' }
 
     private fun readUuid(): kotlin.uuid.Uuid {
         at++
@@ -334,7 +339,7 @@ private class RecordIdReader(
                 JsonPrimitive(readQuoted(text[at]))
             }
 
-            startsUuid() -> {
+            startsUuid() || startsQuoted('d') -> {
                 at++
                 JsonPrimitive(readQuoted(text[at]))
             }
@@ -408,6 +413,7 @@ private fun Char.unescaped(): Char =
 private val INTEGER = Regex("""-?\d+""")
 private val FLOAT = Regex("""-?\d+(\.\d+)?([eE][+-]?\d+)?f?""")
 private val UUID_TEXT = Regex("""[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}""")
+private val DATE_TEXT = Regex("""\d{4}-\d{2}-\d{2}""")
 private val BARE_RECORD = Regex("""[A-Za-z0-9_]+:(?:[A-Za-z0-9_]+|-?\d+|`(?:[^`\\]|\\.)*`)""")
 private val BARE_FIELD_NAME = Regex("""[A-Za-z_][A-Za-z0-9_]*""")
 
@@ -449,8 +455,11 @@ private fun String.toSurqlElement(): String =
     when {
         UUID_TEXT.matches(this) -> "u'${lowercase()}'"
         BARE_RECORD.matches(this) -> RecordId.parse(this).toString()
-        else -> "'" + escapedForQuotes('\'') + "'"
+        else -> toInstantOrNull()?.let { "d'$it'" } ?: ("'" + escapedForQuotes('\'') + "'")
     }
+
+private fun String.toInstantOrNull(): Instant? =
+    Instant.parseOrNull(if (DATE_TEXT.matches(this)) "${this}T00:00:00Z" else replaceFirst(' ', 'T'))
 
 private fun String.toSurqlFieldName(): String =
     if (BARE_FIELD_NAME.matches(this)) this else "\"" + escapedForQuotes('"') + "\""
