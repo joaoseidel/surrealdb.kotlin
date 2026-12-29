@@ -2,6 +2,7 @@ package com.surrealdb.kotlin.query.api.data
 
 import com.surrealdb.kotlin.core.api.data.FileRef
 import com.surrealdb.kotlin.core.api.data.Geometry
+import com.surrealdb.kotlin.core.api.data.Range
 import com.surrealdb.kotlin.core.api.data.RecordId
 import com.surrealdb.kotlin.core.api.data.RecordIdRange
 import com.surrealdb.kotlin.core.api.data.Target
@@ -59,6 +60,20 @@ internal fun renderValue(
             literal(")")
         }
 
+        is Range<*> -> {
+            literal("(")
+            value.start?.let {
+                renderValue(it, literal, bind, target)
+                if (!value.includeStart) literal(">")
+            }
+            literal("..")
+            value.end?.let {
+                if (value.includeEnd) literal("=")
+                renderValue(it, literal, bind, target)
+            }
+            literal(")")
+        }
+
         is Collection<*> if value.any { it.isSurql() } -> {
             literal("[")
             value.forEachIndexed { index, element ->
@@ -76,7 +91,7 @@ internal fun renderValue(
 
 private fun Any?.isSurql(): Boolean =
     when (this) {
-        is Target, is Instant, is Uuid, is Geometry, is FileRef -> true
+        is Target, is Instant, is Uuid, is Geometry, is FileRef, is Range<*> -> true
         is Collection<*> -> any { it.isSurql() }
         else -> false
     }

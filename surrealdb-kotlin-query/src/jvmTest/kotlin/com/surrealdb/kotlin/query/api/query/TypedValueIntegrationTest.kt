@@ -7,6 +7,8 @@ import com.surrealdb.kotlin.core.api.Session
 import com.surrealdb.kotlin.core.api.Surreal
 import com.surrealdb.kotlin.core.api.data.FileRef
 import com.surrealdb.kotlin.core.api.data.Geometry
+import com.surrealdb.kotlin.core.api.data.Range
+import com.surrealdb.kotlin.core.api.data.RecordId
 import com.surrealdb.kotlin.core.api.data.Row
 import com.surrealdb.kotlin.core.api.error.SurrealRpcException
 import com.surrealdb.kotlin.query.api.data.Field
@@ -34,6 +36,14 @@ private object Sites : Table("tv_site") {
     val shape by field<Geometry>()
     val doc by field<FileRef>()
     val docs by field<List<FileRef>>()
+    val span by field<Range<Int>>()
+    val spans by field<List<Range<Int>>>()
+    val weights = field<Range<Double>>("span")
+    val words = field<Range<String>>("span")
+    val season = field<Range<Instant>>("span")
+    val keys = field<Range<Uuid>>("span")
+    val pairs = field<Range<List<Int>>>("span")
+    val owners = field<Range<RecordId>>("span")
 }
 
 @Serializable
@@ -42,6 +52,7 @@ private data class Site(
     val code: Uuid? = null,
     val spot: Geometry.Point? = null,
     val doc: FileRef? = null,
+    val span: Range<Int>? = null,
 )
 
 private suspend fun Query.theRecord(): Row = awaitSingleOrNull() ?: error("the statement answered with no record")
@@ -273,6 +284,58 @@ class TypedValueIntegrationTest :
 
                             db.select(Sites["set"]).theRecord()[Sites.docs] shouldBe names + FileRef("docs", "last")
                         }
+                    }
+                }
+            }
+
+            context("a range") {
+                should("round-trip with every combination of bounds") {
+                    listOf(
+                        Range(1, 5),
+                        Range(-5, -1, includeEnd = true),
+                        Range(1, 5, includeStart = false),
+                        Range(1, 5, includeStart = false, includeEnd = true),
+                        Range(1, null),
+                        Range(1, null, includeStart = false),
+                        Range(null, 5),
+                        Range(null, 5, includeEnd = true),
+                        Range(null, null),
+                    ).forEach { range -> onServer { db -> db.roundTrip(Sites.span, range, "range") } }
+                }
+
+                should("round-trip with bounds of each kind") {
+                    val uuid = Uuid.parse("0196a3c2-1234-7abc-8def-0123456789ab")
+                    val moment = Instant.parse("2024-01-02T03:04:05.123456789Z")
+
+                    onServer { it.roundTrip(Sites.weights, Range(1.0, 2.5), "range") }
+                    onServer { it.roundTrip(Sites.words, Range("a..b", "it's \"z\"\\"), "range") }
+                    onServer { it.roundTrip(Sites.season, Range(moment, Instant.DISTANT_FUTURE), "range") }
+                    onServer { it.roundTrip(Sites.keys, Range(uuid, null), "range") }
+                    onServer { it.roundTrip(Sites.pairs, Range(listOf(1, 2), listOf(1, 9)), "range") }
+                }
+
+                should("round-trip with records as bounds through set and where") {
+                    onServer { db ->
+                        val range = Range(RecordId("user", 1), RecordId("user", "a b)"), includeEnd = true)
+                        db.create(Sites["set"]).set { it[owners] = range }.await()
+
+                        db.select(Sites).where { owners eq range }.theRecord()[Sites.owners] shouldBe range
+                    }
+                }
+
+                should("be held in an array and decode into a class") {
+                    onServer { db ->
+                        db
+                            .create(Sites["set"])
+                            .set {
+                                it[span] = Range(1, 5)
+                                it[spans] = listOf(Range(1, 2))
+                            }.await()
+                        db.update(Sites["set"]).set { it[spans] += Range(3, null) }.await()
+
+                        val row = db.select(Sites["set"]).theRecord()
+                        row[Sites.spans] shouldBe listOf(Range(1, 2), Range(3, null))
+                        row.decode(Site.serializer()) shouldBe Site(span = Range(1, 5))
                     }
                 }
             }
