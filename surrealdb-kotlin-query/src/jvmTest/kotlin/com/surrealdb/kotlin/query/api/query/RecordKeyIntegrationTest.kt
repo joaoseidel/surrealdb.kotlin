@@ -18,6 +18,7 @@ import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
@@ -312,6 +313,20 @@ class RecordKeyIntegrationTest :
                         db.select(sorted).theRecord()[Items.id] shouldBe sorted
                         db.select(reversed).theRecord()[Items.id] shouldBe reversed
                         db.select(Items).await().map { it[Items.id] } shouldBe listOf(sorted)
+                    }
+                }
+            }
+
+            context("a condition on an indexed link") {
+                should("read the index, whichever kind of key the link has") {
+                    onServer { _, db ->
+                        db.query(surql("DEFINE INDEX OVERWRITE rk_link ON ${Items.tableName} FIELDS link"))
+
+                        listOf(RecordKey.Text("ada"), RecordKey.Integer(1), RecordKey.Uuid(uuid)).forEach { key ->
+                            val lookup = db.select(Items).where { link eq item(key) }.compile()
+
+                            db.query(lookup.appendLiteral(" EXPLAIN")).toString() shouldContain "IndexScan"
+                        }
                     }
                 }
             }
