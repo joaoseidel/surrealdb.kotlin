@@ -451,6 +451,23 @@ sealed interface com.surrealdb.kotlin.core.api/Credentials { // com.surrealdb.ko
     }
 }
 
+final class com.surrealdb.kotlin.core.api.data/FileRef { // com.surrealdb.kotlin.core.api.data/FileRef|null[0]
+    constructor <init>(kotlin/String, kotlin/String) // com.surrealdb.kotlin.core.api.data/FileRef.<init>|<init>(kotlin.String;kotlin.String){}[0]
+
+    final val bucket // com.surrealdb.kotlin.core.api.data/FileRef.bucket|{}bucket[0]
+        final fun <get-bucket>(): kotlin/String // com.surrealdb.kotlin.core.api.data/FileRef.bucket.<get-bucket>|<get-bucket>(){}[0]
+    final val key // com.surrealdb.kotlin.core.api.data/FileRef.key|{}key[0]
+        final fun <get-key>(): kotlin/String // com.surrealdb.kotlin.core.api.data/FileRef.key.<get-key>|<get-key>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.data/FileRef.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.data/FileRef.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.data/FileRef.toString|toString(){}[0]
+
+    final object Companion { // com.surrealdb.kotlin.core.api.data/FileRef.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.surrealdb.kotlin.core.api.data/FileRef> // com.surrealdb.kotlin.core.api.data/FileRef.Companion.serializer|serializer(){}[0]
+    }
+}
+
 final class com.surrealdb.kotlin.core.api.data/RecordId : com.surrealdb.kotlin.core.api.data/Target { // com.surrealdb.kotlin.core.api.data/RecordId|null[0]
     constructor <init>(kotlin/String, com.surrealdb.kotlin.core.api.data/RecordKey) // com.surrealdb.kotlin.core.api.data/RecordId.<init>|<init>(kotlin.String;com.surrealdb.kotlin.core.api.data.RecordKey){}[0]
     constructor <init>(kotlin/String, kotlin.uuid/Uuid) // com.surrealdb.kotlin.core.api.data/RecordId.<init>|<init>(kotlin.String;kotlin.uuid.Uuid){}[0]

@@ -1,11 +1,14 @@
 package com.surrealdb.kotlin.query.api.query
 
+import com.surrealdb.kotlin.core.api.data.FileRef
 import com.surrealdb.kotlin.core.api.data.Geometry
 import com.surrealdb.kotlin.core.api.data.Row
 import com.surrealdb.kotlin.query.api.data.Field
 import com.surrealdb.kotlin.query.api.data.Table
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -23,6 +26,8 @@ private object Landmarks : Table("landmark") {
     val codes by field<List<Uuid>>()
     val spot by field<Geometry.Point>()
     val shape by field<Geometry>()
+    val doc by field<FileRef>()
+    val docs by field<List<FileRef>>()
 }
 
 private val context = RecordingContext()
@@ -132,6 +137,25 @@ class TypedValueTest :
 
                     row[Landmarks.spot] shouldBe spot
                     row[Landmarks.shape] shouldBe spot
+                }
+            }
+
+            context("a file") {
+                val file = FileRef("a:b", "readme.md")
+
+                should("be named with type::file wherever a value goes, its bucket kept a string") {
+                    spellings(Landmarks.doc, file) shouldAllBe "type::file(type::string(?), ?)"
+                    surqlTemplate { bind(file) }.bindings.values.toList() shouldBe
+                        listOf(JsonPrimitive("a:b"), JsonPrimitive("/readme.md"))
+                }
+
+                should("be named one by one inside a collection") {
+                    spellings(Landmarks.docs, listOf(file, file)) shouldAllBe
+                        "[type::file(type::string(?), ?), type::file(type::string(?), ?)]"
+                }
+
+                should("be refused by content, which sends JSON") {
+                    shouldThrow<SerializationException> { context.create(Landmarks).content { it[doc] = file } }
                 }
             }
         },

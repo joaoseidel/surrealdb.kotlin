@@ -5,13 +5,17 @@ import com.surrealdb.kotlin.core.api.Database
 import com.surrealdb.kotlin.core.api.Namespace
 import com.surrealdb.kotlin.core.api.Session
 import com.surrealdb.kotlin.core.api.Surreal
+import com.surrealdb.kotlin.core.api.data.FileRef
 import com.surrealdb.kotlin.core.api.data.Geometry
 import com.surrealdb.kotlin.core.api.data.Row
+import com.surrealdb.kotlin.core.api.error.SurrealRpcException
 import com.surrealdb.kotlin.query.api.data.Field
 import com.surrealdb.kotlin.query.api.data.Table
 import com.surrealdb.kotlin.query.api.data.get
 import com.surrealdb.kotlin.query.api.integrationEndpoint
 import com.surrealdb.kotlin.query.api.integrationTestConfig
+import com.surrealdb.kotlin.query.api.serverMajor
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.shouldBe
 import io.kotest.matchers.string.shouldContain
@@ -28,6 +32,8 @@ private object Sites : Table("tv_site") {
     val codes by field<List<Uuid>>()
     val spot by field<Geometry.Point>()
     val shape by field<Geometry>()
+    val doc by field<FileRef>()
+    val docs by field<List<FileRef>>()
 }
 
 @Serializable
@@ -35,6 +41,7 @@ private data class Site(
     val opened: Instant? = null,
     val code: Uuid? = null,
     val spot: Geometry.Point? = null,
+    val doc: FileRef? = null,
 )
 
 private suspend fun Query.theRecord(): Row = awaitSingleOrNull() ?: error("the statement answered with no record")
@@ -224,6 +231,48 @@ class TypedValueIntegrationTest :
                         db.create(Sites["set"]).set { it[shape] = open }.await()
 
                         db.select(Sites["set"]).theRecord()[Sites.shape] shouldBe Geometry.Polygon(listOf(square))
+                    }
+                }
+            }
+
+            context("a file") {
+                val names =
+                    listOf(
+                        FileRef("docs", "readme.md"),
+                        FileRef("docs", ""),
+                        FileRef("docs", "/a/b c.md"),
+                        FileRef("docs", "/both'\".md"),
+                        FileRef("docs", "/back\\slash"),
+                        FileRef("docs", "/tab\tnew\nline"),
+                        FileRef("docs", "/émile \uD83D\uDE80"),
+                        FileRef("docs", "/user:1"),
+                        FileRef("a:b", "/x"),
+                        FileRef("my bucket", "/x"),
+                    )
+
+                should("come back as it was sent, whatever its name holds") {
+                    onServer { db ->
+                        names.forEach { file ->
+                            val answer = db.query(surqlTemplate { "RETURN { doc: ${bind(file)} }" }).single()
+
+                            answer[Sites.doc] shouldBe file
+                            answer.decode(Site.serializer()) shouldBe Site(doc = file)
+                        }
+                    }
+                }
+
+                should("round-trip through set, where and a template, once the server stores files") {
+                    onServer { db ->
+                        if (db.serverMajor() < 4) {
+                            shouldThrow<SurrealRpcException> { db.roundTrip(Sites.doc, names.first(), "file") }
+                                .message shouldContain "Experimental feature files is not enabled"
+                        } else {
+                            db.roundTrip(Sites.doc, names.first(), "file")
+                            db.update(Sites["set"]).set { it[docs] = names }.await()
+                            db.update(Sites["set"]).set { it[docs] += FileRef("docs", "last") }.await()
+
+                            db.select(Sites["set"]).theRecord()[Sites.docs] shouldBe names + FileRef("docs", "last")
+                        }
                     }
                 }
             }
