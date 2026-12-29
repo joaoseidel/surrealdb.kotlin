@@ -80,6 +80,7 @@ private suspend inline fun <reified V> Session.roundTrip(
     value: V,
     kind: String,
 ) {
+    query(surql("DELETE ${Sites.tableName}"))
     create(Sites["set"]).set { it[field] = value }.await()
 
     select(Sites).where { field eq value }.await().map { it[field] } shouldBe listOf(value)
@@ -95,6 +96,7 @@ private suspend inline fun <reified V> Session.travelInPayloads(
     value: V,
     kind: String,
 ) {
+    query(surql("DELETE ${Sites.tableName}"))
     create(Sites["content"]).content { it[field] = value }.await()
     create(Sites["merge"]).await()
     merge(Sites["merge"]) { it[field] = value }.await()
@@ -205,14 +207,18 @@ class TypedValueIntegrationTest :
                     )
 
                 should("round-trip every kind through set, where and a template") {
-                    everyKind.forEach { (kind, geometry) ->
-                        onServer { db -> db.roundTrip(Sites.shape, geometry, "geometry<$kind>") }
+                    onServer { db ->
+                        everyKind.forEach { (kind, geometry) ->
+                            db.roundTrip(Sites.shape, geometry, "geometry<$kind>")
+                        }
                     }
                 }
 
                 should("be stored as a geometry by content, merge and patch") {
-                    everyKind.forEach { (kind, geometry) ->
-                        onServer { db -> db.travelInPayloads(Sites.shape, geometry, "geometry<$kind>") }
+                    onServer { db ->
+                        everyKind.forEach { (kind, geometry) ->
+                            db.travelInPayloads(Sites.shape, geometry, "geometry<$kind>")
+                        }
                     }
                 }
 
@@ -290,28 +296,33 @@ class TypedValueIntegrationTest :
 
             context("a range") {
                 should("round-trip with every combination of bounds") {
-                    listOf(
-                        Range(1, 5),
-                        Range(-5, -1, includeEnd = true),
-                        Range(1, 5, includeStart = false),
-                        Range(1, 5, includeStart = false, includeEnd = true),
-                        Range(1, null),
-                        Range(1, null, includeStart = false),
-                        Range(null, 5),
-                        Range(null, 5, includeEnd = true),
-                        Range(null, null),
-                    ).forEach { range -> onServer { db -> db.roundTrip(Sites.span, range, "range") } }
+                    val ranges =
+                        listOf(
+                            Range(1, 5),
+                            Range(-5, -1, includeEnd = true),
+                            Range(1, 5, includeStart = false),
+                            Range(1, 5, includeStart = false, includeEnd = true),
+                            Range(1, null),
+                            Range(1, null, includeStart = false),
+                            Range(null, 5),
+                            Range(null, 5, includeEnd = true),
+                            Range(null, null),
+                        )
+
+                    onServer { db -> ranges.forEach { db.roundTrip(Sites.span, it, "range") } }
                 }
 
                 should("round-trip with bounds of each kind") {
                     val uuid = Uuid.parse("0196a3c2-1234-7abc-8def-0123456789ab")
                     val moment = Instant.parse("2024-01-02T03:04:05.123456789Z")
 
-                    onServer { it.roundTrip(Sites.weights, Range(1.0, 2.5), "range") }
-                    onServer { it.roundTrip(Sites.words, Range("a..b", "it's \"z\"\\"), "range") }
-                    onServer { it.roundTrip(Sites.season, Range(moment, Instant.DISTANT_FUTURE), "range") }
-                    onServer { it.roundTrip(Sites.keys, Range(uuid, null), "range") }
-                    onServer { it.roundTrip(Sites.pairs, Range(listOf(1, 2), listOf(1, 9)), "range") }
+                    onServer { db ->
+                        db.roundTrip(Sites.weights, Range(1.0, 2.5), "range")
+                        db.roundTrip(Sites.words, Range("a..b", "it's \"z\"\\"), "range")
+                        db.roundTrip(Sites.season, Range(moment, Instant.DISTANT_FUTURE), "range")
+                        db.roundTrip(Sites.keys, Range(uuid, null), "range")
+                        db.roundTrip(Sites.pairs, Range(listOf(1, 2), listOf(1, 9)), "range")
+                    }
                 }
 
                 should("round-trip with records as bounds through set and where") {
