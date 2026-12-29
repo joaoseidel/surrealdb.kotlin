@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `importSurql` reads the rejected statements SurrealDB 4.x answers with HTTP 422 the way it reads the ones 3.x answers with
+  200, so the first is thrown typed by its kind with all of them in `data`. It used to surface as a
+  `SurrealTransportException` holding the raw body. CI runs the suite against 3.2.4 and 4.1.5.
 - `use(Namespace)`, `use(Database)` and `useDefaults()` on a session, beside `use(Namespace, Database)`. SurrealDB reads a
   JSON `null` in the `use` RPC as "clear this half", and JSON has no way to say "leave it alone", so the driver sends both
   halves from what the session holds: `use(Namespace)` selects the namespace and clears the database, `use(Database)` keeps

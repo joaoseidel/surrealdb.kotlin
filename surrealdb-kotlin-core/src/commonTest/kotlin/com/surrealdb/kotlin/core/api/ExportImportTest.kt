@@ -246,6 +246,17 @@ class ExportImportTest :
                     }
                 }
 
+                should("read a 422 body the way it reads a 200 one, as SurrealDB 4.x answers failed statements") {
+                    runTest {
+                        val db = client { json(DUPLICATES, HttpStatusCode.UnprocessableEntity) }.session()
+
+                        val failure = shouldThrow<SurrealAlreadyExistsException> { db.importSurql("OPTION IMPORT;\n") }
+
+                        failure.detail shouldBe ErrorKind.AlreadyExists.Detail.Record("company:acme")
+                        (failure.data as JsonArray) shouldHaveSize 2
+                    }
+                }
+
                 should("surface the OPTION IMPORT rule as a SurrealRpcException with the 400 and the sentence") {
                     runTest {
                         val db = client { json(MISSING_OPTION_IMPORT, HttpStatusCode.BadRequest) }.session()
