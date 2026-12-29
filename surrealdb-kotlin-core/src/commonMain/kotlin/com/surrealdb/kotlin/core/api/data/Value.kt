@@ -216,6 +216,7 @@ internal class SurqlReader(
                 startsQuoted('f') -> {
                     val quote = text[++at]
                     val bucket = readQuoted(':')
+                    if (text.getOrNull(at) != '/') throw SerializationException("Expected '/' in $what '$text'")
                     FileRef(bucket, "/" + readQuoted(quote))
                 }
 

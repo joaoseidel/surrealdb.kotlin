@@ -65,6 +65,7 @@ class FileRefTest :
                     listOf(
                         "",
                         "docs:/readme.md",
+                        """f"docs:readme.md"""",
                         """f"docs"""",
                         """f"docs:/readme.md""",
                         """f"docs:/a" trailing""",
