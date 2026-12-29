@@ -304,6 +304,20 @@ public final class com/surrealdb/kotlin/core/api/data/FieldPath {
 	public final synthetic fun unbox-impl ()Ljava/lang/String;
 }
 
+public final class com/surrealdb/kotlin/core/api/data/FileRef {
+	public static final field Companion Lcom/surrealdb/kotlin/core/api/data/FileRef$Companion;
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBucket ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/surrealdb/kotlin/core/api/data/FileRef$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
 public abstract interface class com/surrealdb/kotlin/core/api/data/Geometry {
 	public static final field Companion Lcom/surrealdb/kotlin/core/api/data/Geometry$Companion;
 }

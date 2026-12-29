@@ -134,15 +134,17 @@ internal object RecordIdSerializer : KSerializer<RecordId> {
 }
 
 internal fun parseRecordId(text: String): RecordId {
-    val reader = RecordIdReader(text)
+    val reader = SurqlReader(text)
     val table = reader.readTable()
     val key = reader.readKey()
     reader.expectEnd()
     return RecordId(table, key)
 }
 
-private class RecordIdReader(
+/** Reads SurrealQL's own spelling of a value. [what] names it in a failure. */
+internal class SurqlReader(
     private val text: String,
+    private val what: String = "record id",
 ) {
     private var at = 0
 
@@ -208,14 +210,52 @@ private class RecordIdReader(
             }
         }
 
+    fun readFile(): FileRef {
+        val file =
+            when {
+                startsQuoted('f') -> {
+                    val quote = text[++at]
+                    val bucket = readQuoted(':')
+                    FileRef(bucket, "/" + readQuoted(quote))
+                }
+
+                text.startsWith(FILE_CALL) -> {
+                    at = FILE_CALL.length
+                    val bucket = readString()
+                    expect(',')
+                    skipSpace()
+                    val key = readString()
+                    expect(')')
+                    FileRef(bucket, key)
+                }
+
+                else -> {
+                    throw SerializationException("Expected a file, got '$text'")
+                }
+            }
+        expectEnd()
+        return file
+    }
+
+    private fun readString(): String {
+        val quote = text.getOrNull(at)
+        if (quote != '\'' && quote != '"') throw SerializationException("Expected a string in $what '$text'")
+        return readQuoted(quote)
+    }
+
+    private fun expect(char: Char) {
+        if (text.getOrNull(at) != char) throw SerializationException("Expected '$char' in $what '$text'")
+        at++
+    }
+
     fun expectEnd() {
-        if (at != text.length) throw SerializationException("Trailing text after the key of record id '$text'")
+        if (at != text.length) throw SerializationException("Trailing text after the end of $what '$text'")
     }
 
     private fun startsUuid(): Boolean = startsQuoted('u')
 
     private fun startsQuoted(kind: Char): Boolean =
-        text[at] == kind && text.getOrNull(at + 1).let { it == '\'' || it == '"' }
+        text.getOrNull(at) == kind && text.getOrNull(at + 1).let { it == '\'' || it == '"' }
 
     private fun readUuid(): kotlin.uuid.Uuid {
         at++
@@ -223,7 +263,7 @@ private class RecordIdReader(
         return try {
             kotlin.uuid.Uuid.parse(raw)
         } catch (e: IllegalArgumentException) {
-            throw SerializationException("Expected a uuid key in record id '$text'", e)
+            throw SerializationException("Expected a uuid key in $what '$text'", e)
         }
     }
 
@@ -248,12 +288,12 @@ private class RecordIdReader(
                 }
             }
         }
-        throw SerializationException("Unterminated $quote in record id '$text'")
+        throw SerializationException("Unterminated $quote in $what '$text'")
     }
 
     private fun readAngleQuoted(): String {
         val close = text.indexOf('⟩', at)
-        if (close < 0) throw SerializationException("Unterminated ⟨ in record id '$text'")
+        if (close < 0) throw SerializationException("Unterminated ⟨ in $what '$text'")
         return text.substring(at + 1, close).also { at = close + 1 }
     }
 
@@ -279,7 +319,7 @@ private class RecordIdReader(
                 }
 
                 else -> {
-                    throw SerializationException("Unterminated [ in record id '$text'")
+                    throw SerializationException("Unterminated [ in $what '$text'")
                 }
             }
             skipSpace()
@@ -305,7 +345,7 @@ private class RecordIdReader(
             if (text.getOrNull(at) !=
                 ':'
             ) {
-                throw SerializationException("Expected ':' after '$name' in record id '$text'")
+                throw SerializationException("Expected ':' after '$name' in $what '$text'")
             }
             at++
             fields[name] = readValue()
@@ -321,7 +361,7 @@ private class RecordIdReader(
                 }
 
                 else -> {
-                    throw SerializationException("Unterminated { in record id '$text'")
+                    throw SerializationException("Unterminated { in $what '$text'")
                 }
             }
             skipSpace()
@@ -332,7 +372,7 @@ private class RecordIdReader(
         skipSpace()
         return when {
             at >= text.length -> {
-                throw SerializationException("Unterminated key in record id '$text'")
+                throw SerializationException("Unterminated key in $what '$text'")
             }
 
             text[at] == '\'' || text[at] == '"' -> {
@@ -388,7 +428,7 @@ private class RecordIdReader(
 
     private fun String.toBareElement(): JsonElement =
         when {
-            isEmpty() -> throw SerializationException("Empty element in record id '$text'")
+            isEmpty() -> throw SerializationException("Empty element in $what '$text'")
             this == "true" -> JsonPrimitive(true)
             this == "false" -> JsonPrimitive(false)
             this == "NULL" || this == "NONE" -> JsonNull
@@ -410,6 +450,7 @@ private fun Char.unescaped(): Char =
         else -> this
     }
 
+private const val FILE_CALL = "type::file("
 private val INTEGER = Regex("""-?\d+""")
 private val FLOAT = Regex("""-?\d+(\.\d+)?([eE][+-]?\d+)?f?""")
 private val UUID_TEXT = Regex("""[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}""")
