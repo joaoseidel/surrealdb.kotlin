@@ -64,7 +64,7 @@ private val GATES =
     )
 
 private fun VersionedServer.controllerWithEveryFeature() =
-    ConnectionController(config(versionCheck = false)) { config, http, codec, scope ->
+    ConnectionController(config(versionCheck = false)) { config, http, codec, scope, _ ->
         object : Engine by HttpEngine(config, http, codec, scope) {
             override val features = Feature.entries.toSet()
         }

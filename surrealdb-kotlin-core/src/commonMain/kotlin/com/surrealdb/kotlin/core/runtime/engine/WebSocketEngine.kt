@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -60,6 +61,7 @@ internal class WebSocketEngine(
     httpClient: HttpClient,
     codec: Codec,
     private val scope: CoroutineScope,
+    private val currentSession: suspend (String) -> SessionSnapshot?,
 ) : RpcEngine(config, httpClient, codec) {
     override val features: Set<Feature> =
         setOf(
@@ -75,6 +77,7 @@ internal class WebSocketEngine(
     private var reissueJob: Job? = null
 
     private val state = MutableStateFlow<State>(State.Connecting)
+    private val attachedSessions = MutableStateFlow<Set<String>>(emptySet())
 
     private val live = LiveNotificationRouter()
     override val liveNotifications: SharedFlow<LiveNotification> = live.notifications
@@ -300,6 +303,7 @@ internal class WebSocketEngine(
         val connection = Connection(socket)
         val lost = live.reissuable()
         publishEvent(ConnectionEvent.Connected)
+        attachedSessions.value.forEach { scope.launch { restoreSession(connection, it) } }
         moveUnlessClosed(State.Open(connection))
         reconnect.reset()
 
@@ -313,6 +317,15 @@ internal class WebSocketEngine(
         } finally {
             moveUnlessClosed(State.Connecting)
             withContext(NonCancellable) { connection.lose() }
+        }
+    }
+
+    private suspend fun restoreSession(
+        connection: Connection,
+        id: String,
+    ) {
+        runCatching {
+            withinRequestTimeout { currentSession(id)?.let { enter(connection, it, onlyToRestore = true) } }
         }
     }
 
@@ -447,6 +460,7 @@ internal class WebSocketEngine(
     private suspend fun enter(
         connection: Connection,
         session: SessionSnapshot,
+        onlyToRestore: Boolean = false,
     ): ServerSession {
         suspend fun send(request: RpcRequest) = unwrap(connection.call(request.copy(session = session.id)))
 
@@ -455,12 +469,14 @@ internal class WebSocketEngine(
         val server = connection.session(session.id)
         server.mutex.withLock {
             check(!server.closed) { "Unknown session ${session.id}" }
+            if (onlyToRestore && server.attached) return server
             if (!server.attached) {
                 try {
                     send(newRequest("attach", emptyList()))
                 } catch (attachedByACancelledCall: SurrealAlreadyExistsException) {
                 }
                 server.attached = true
+                attachedSessions.update { it + session.id }
             }
             if (session.token != null && session.token != server.token) {
                 send(newRequest("authenticate", listOf(JsonPrimitive(session.token))))
@@ -483,15 +499,23 @@ internal class WebSocketEngine(
 
     override suspend fun closeSession(sessionId: String) {
         failLiveQueries(sessionId, SurrealLiveQueryException("The session this live query belongs to was closed"))
-        val connection = (state.value as? State.Open)?.connection ?: return
-        val server = connection.removeSession(sessionId) ?: return
         try {
-            withinRequestTimeout {
-                server.mutex.withLock { server.closed = true }
-                connection.call(newRequest("detach", emptyList()).copy(session = sessionId))
-            }
+            (state.value as? State.Open)?.connection?.let { detach(it, sessionId) }
         } catch (_: ConnectionLost) {
             return
+        } finally {
+            attachedSessions.update { it - sessionId }
+        }
+    }
+
+    private suspend fun detach(
+        connection: Connection,
+        sessionId: String,
+    ) {
+        val server = connection.removeSession(sessionId) ?: return
+        withinRequestTimeout {
+            server.mutex.withLock { server.closed = true }
+            connection.call(newRequest("detach", emptyList()).copy(session = sessionId))
         }
     }
 

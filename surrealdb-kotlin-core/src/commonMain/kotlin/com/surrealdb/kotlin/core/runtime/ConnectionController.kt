@@ -52,21 +52,28 @@ private fun engineFor(
     httpClient: HttpClient,
     codec: Codec,
     scope: CoroutineScope,
+    currentSession: suspend (String) -> SessionSnapshot?,
 ): Engine =
     when {
-        isWsUrl(config.url) -> WebSocketEngine(config, httpClient, codec, scope)
+        isWsUrl(config.url) -> WebSocketEngine(config, httpClient, codec, scope, currentSession)
         else -> HttpEngine(config, httpClient, codec, scope)
     }
 
 internal class ConnectionController(
     val config: Surreal.Config,
-    engineFor: (Surreal.Config, HttpClient, Codec, CoroutineScope) -> Engine = ::engineFor,
+    engineFor: (
+        Surreal.Config,
+        HttpClient,
+        Codec,
+        CoroutineScope,
+        suspend (String) -> SessionSnapshot?,
+    ) -> Engine = ::engineFor,
 ) : AutoCloseable {
     private val ownsHttpClient = config.httpClientFactory == null
     private val httpClient: HttpClient = config.httpClientFactory?.invoke(config) ?: defaultHttpClient(config)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    private val engine: Engine = engineFor(config, httpClient, Codec(config), scope)
+    private val engine: Engine = engineFor(config, httpClient, Codec(config), scope, ::snapshotOrNull)
 
     val features: Set<Feature> get() = engine.features
     val events: SharedFlow<ConnectionEvent> get() = engine.events
@@ -251,8 +258,11 @@ internal class ConnectionController(
     }
 
     suspend fun snapshot(sessionId: String): SessionSnapshot =
+        snapshotOrNull(sessionId) ?: error("Unknown session $sessionId")
+
+    private suspend fun snapshotOrNull(sessionId: String): SessionSnapshot? =
         sessionsMutex.withLock {
-            val s = sessions[sessionId] ?: error("Unknown session $sessionId")
+            val s = sessions[sessionId] ?: return null
             SessionSnapshot(
                 id = sessionId,
                 token = s.accessToken,

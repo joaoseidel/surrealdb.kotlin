@@ -90,7 +90,7 @@ class LiveQueryReissueTest :
                                     .single()
                                     .port
                             val config = Surreal.Config(url = "ws://127.0.0.1:$port")
-                            val engine = WebSocketEngine(config, http, Codec(config), scope)
+                            val engine = WebSocketEngine(config, http, Codec(config), scope) { null }
                             val watcher =
                                 launch(Dispatchers.Unconfined, CoroutineStart.UNDISPATCHED) {
                                     engine.events.collect {

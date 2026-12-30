@@ -2,10 +2,12 @@ package com.surrealdb.kotlin.query.runtime.engine
 
 import com.surrealdb.kotlin.core.api.Database
 import com.surrealdb.kotlin.core.api.Namespace
+import com.surrealdb.kotlin.core.api.error.SurrealAuthenticationException
 import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +73,95 @@ class SessionContextReplayTest :
                             .uses()
                             .single() shouldBe
                             JsonArray(listOf(JsonPrimitive("n"), JsonPrimitive("d")))
+                    }
+                }
+            }
+
+            context("the sessions of a client whose connection drops") {
+                should("all be restored on the new socket, without waiting for a request from each") {
+                    withServer { server, client, a ->
+                        val b = client.session()
+                        a.authenticate(TOKEN_A)
+                        a.use(Namespace("n"), Database("a"))
+                        b.authenticate(TOKEN_B)
+                        b.use(Namespace("n"), Database("b"))
+                        listOf(a, b).forEach { it.ping() }
+                        val before = server.received.size
+
+                        server.reconnected()
+                        awaiting {
+                            server.received
+                                .drop(before)
+                                .uses()
+                                .size == 2
+                        }
+
+                        val restored =
+                            server.received
+                                .drop(before)
+                                .drop(1)
+                                .groupBy { it.session() }
+                                .values
+                        restored.map { requests -> requests.map { it.method() } } shouldBe
+                            List(2) { listOf("attach", "authenticate", "use") }
+                        restored
+                            .map {
+                                it.authenticatedAs().single() to
+                                    it
+                                        .uses()
+                                        .single()[1]
+                                        .jsonPrimitive.content
+                            }.shouldContainExactlyInAnyOrder(TOKEN_A to "a", TOKEN_B to "b")
+                    }
+                }
+
+                should("be restored on the socket after one that closed before they were") {
+                    withServer { server, _, db ->
+                        db.use(Namespace("n"))
+                        server.unansweredMethod = "attach"
+                        server.reconnected()
+                        awaiting { server.received.count { it.method() == "attach" } == 2 }
+
+                        server.unansweredMethod = null
+                        server.dropConnection()
+
+                        awaiting { server.received.uses().size == 2 }
+                        server.received.last().method() shouldBe "use"
+                    }
+                }
+
+                should("leave out one that was closed and one that was never used") {
+                    withServer { server, client, db ->
+                        val closed = client.session()
+                        listOf(db, closed).forEach { it.ping() }
+                        client.closeSession(closed)
+                        client.session()
+                        val before = server.received.size
+
+                        server.reconnected()
+                        db.ping()
+
+                        server.received.drop(before).map { it.method() } shouldBe listOf("version", "attach", "ping")
+                    }
+                }
+
+                should("go on without one whose token the server no longer takes, which its next request reports") {
+                    withServer { server, client, refused ->
+                        refused.authenticate(TOKEN_A)
+                        refused.ping()
+                        val db = client.session()
+                        db.use(Namespace("n"))
+                        val before = server.received.size
+                        server.invalidAuthOnceMethod = "authenticate"
+
+                        server.reconnected()
+                        awaiting { server.received.drop(before).count { it.method() == "attach" } == 2 }
+                        awaiting { server.invalidAuthOnceMethod == null }
+                        server.invalidAuthOnceMethod = "authenticate"
+
+                        db.ping() shouldBe true
+                        shouldThrow<SurrealAuthenticationException> { refused.ping() }
+                        refused.ping() shouldBe true
                     }
                 }
             }
