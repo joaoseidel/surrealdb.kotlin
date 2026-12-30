@@ -107,8 +107,8 @@ class UtilsTest {
     }
 
     @Test
-    fun `randomRequestId produces unique values`() {
-        val ids = (1..1000).map { randomRequestId() }.toSet()
+    fun `randomId produces unique values`() {
+        val ids = (1..1000).map { randomId() }.toSet()
         assertEquals(1000, ids.size, "expected 1000 unique IDs, got ${ids.size}")
     }
 }

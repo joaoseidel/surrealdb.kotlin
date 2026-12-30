@@ -10,7 +10,7 @@ import com.surrealdb.kotlin.core.api.live.LiveQuerySubscription
 import com.surrealdb.kotlin.core.runtime.RpcRequest
 import com.surrealdb.kotlin.core.runtime.RpcResponse
 import com.surrealdb.kotlin.core.runtime.codec.Codec
-import com.surrealdb.kotlin.core.runtime.randomRequestId
+import com.surrealdb.kotlin.core.runtime.randomId
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -73,7 +73,7 @@ internal abstract class RpcEngine(
         method: String,
         params: List<JsonElement>,
         txn: String? = null,
-    ): RpcRequest = RpcRequest(id = randomRequestId(), method = method, params = params, txn = txn)
+    ): RpcRequest = RpcRequest(id = randomId(), method = method, params = params, txn = txn)
 
     protected fun unwrap(response: RpcResponse): JsonElement {
         response.error?.let { throw mapRpcError(it) }

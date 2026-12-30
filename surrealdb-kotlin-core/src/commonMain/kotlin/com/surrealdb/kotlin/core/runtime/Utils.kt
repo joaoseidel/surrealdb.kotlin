@@ -1,12 +1,10 @@
 package com.surrealdb.kotlin.core.runtime
 
-import kotlin.random.Random
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
-internal fun randomRequestId(): String {
-    val now = Random.nextInt().toUInt().toString(16)
-    val random = Random.nextLong().toString(16)
-    return "$now-$random"
-}
+@OptIn(ExperimentalUuidApi::class)
+internal fun randomId(): String = Uuid.random().toString()
 
 internal fun isWsUrl(url: String): Boolean = url.startsWith("ws://") || url.startsWith("wss://")
 

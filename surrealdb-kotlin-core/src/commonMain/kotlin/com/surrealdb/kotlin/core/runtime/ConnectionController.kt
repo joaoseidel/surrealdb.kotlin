@@ -33,8 +33,6 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlin.time.Clock
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 internal class MutableSessionState {
     var namespace: String? = null
@@ -80,9 +78,6 @@ internal class ConnectionController(
     private val sessionsMutex = Mutex()
     private val sessions = mutableMapOf<String, MutableSessionState>()
 
-    @OptIn(ExperimentalUuidApi::class)
-    private fun newSessionId(): String = Uuid.random().toString()
-
     init {
         if (config.autoConnect) {
             scope.launch { engine.start() }
@@ -94,7 +89,7 @@ internal class ConnectionController(
     }
 
     suspend fun newSession(): String {
-        val id = newSessionId()
+        val id = randomId()
         sessionsMutex.withLock { sessions[id] = MutableSessionState() }
         return id
     }
