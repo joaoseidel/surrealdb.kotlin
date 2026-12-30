@@ -1,6 +1,6 @@
 # surrealdb.kotlin
 
-A coroutine-first Kotlin Multiplatform driver for SurrealDB on Android, JVM, and iOS.
+A coroutine-first Kotlin Multiplatform driver for SurrealDB 3.x and 4.x on Android, JVM, and iOS. SurrealDB 2.x is not supported.
 
 The driver selects HTTP or WebSocket transport from the URL. A `Surreal` owns the connection, while each `Session` owns its namespace, database,
 authentication, and variables. Typed query builders compile to SurrealQL with bound values and send it through the `query` RPC.
@@ -44,7 +44,14 @@ client.use {
 ```
 
 Construction connects eagerly by default. Set `autoConnect = false` and call `connect()` when the application needs to control that point. Sessions
-share the transport but not mutable session state. Call `closeSession(session)` when a long-lived client no longer needs one session.
+share the transport but not mutable session state. Over WebSocket each `Session` is a session of its own on the server, so two of them can be signed
+in as different users on one connection. Call `closeSession(session)` when a long-lived client no longer needs one session.
+
+`let(name, value)` sets a variable for the session. The driver keeps it and sends it with each query. A name SurrealDB reserves, such as `auth`,
+fails at the next query rather than at `let`.
+
+A request has no time limit unless `Surreal.Config.requestTimeoutMillis` sets one. Connecting gives up after that limit, or after 30 seconds without
+one.
 
 ## Declare tables and fields
 
@@ -321,6 +328,8 @@ db.delete(People["ada"]).only().await()
 The typed content, merge, and patch blocks protect field paths. Their `JsonElement` overloads remain available for payloads assembled elsewhere and
 for operations the typed DSL does not model.
 
+`delete` answers with the records it removed. For a large table, `returnMode(ReturnMode.None)` keeps them from being sent back.
+
 Every write builder accepts a `ReturnMode`. `ReturnMode.Diff` returns JSON Patch operations rather than rows, so decode that response instead of
 calling the row terminal.
 
@@ -364,6 +373,10 @@ tokens?.accessToken
 `authenticate(token)` accepts an existing JWT. `whoami()` returns the record a record user signed in as, or null for a system user such as
 root, which has no record. The record must grant itself `select` (`PERMISSIONS FOR select WHERE id = $auth`), or the answer is null
 there too. `invalidate()` clears the session token.
+
+The driver renews a token before it expires when the access method issues a refresh token. A renewal that fails arrives in `connectionEvents` as
+`ConnectionEvent.Error`. With `autoAuthenticate` and a `credentialProvider`, a session whose token the server refuses signs in again and repeats the
+request.
 
 ### Selecting a namespace and a database
 
@@ -450,6 +463,9 @@ Filter values are sent as query bindings, including when the client restores the
 `Flow` whose collection owns the query lifetime.
 `live(People)` without a filter remains an explicitly cancellable server handle.
 
+SurrealDB ends the live queries of a session that signs out, resets or signs in as another user, and sends nothing to say so. The driver fails their
+collectors with `SurrealLiveQueryException`. Signing in again as the same user keeps them.
+
 ## Transactions
 
 The scoped form commits on success and cancels on failure:
@@ -482,9 +498,8 @@ server's message arrives as a `SurrealRpcException` with code 400. Statements ar
 the rest still run, one that cannot parse stops the rest. The first failed statement is thrown typed by its kind, a duplicate record as
 `SurrealAlreadyExistsException` for example, and every failed statement is in the exception's `data`.
 
-Both members hold the whole text in memory and in one request; raise `Surreal.Config.requestTimeoutMillis` for a database that takes longer
-than 30 seconds to move. On a WebSocket client an export can still be run as a query, `db.query(BoundQuery().appendLiteral(backup))`, which
-executes the same statements without the import mode.
+Both members hold the whole text in memory and in one request. On a WebSocket client an export can still be run as a query,
+`db.query(BoundQuery().appendLiteral(backup))`, which executes the same statements without the import mode.
 
 ## Transport and language constraints
 
