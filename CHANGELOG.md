@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+- **Breaking.** `delete` answers with the records it removed. It sends `RETURN BEFORE` where it used to leave SurrealDB's
+  default, which answers with nothing. `returnMode(ReturnMode.None)` restores that, and avoids sending a large table back.
+- **Breaking.** `requestTimeoutMillis` defaults to 0, no limit, where it was 30 seconds and cut long queries off. Connecting
+  still gives up after 30 seconds, or after `requestTimeoutMillis` when it is set.
+- **Breaking.** The Agent Memory client matches what the server sends. `ChunkPageJson`, `DocumentPageJson` and
+  `KeywordPageJson` hold `page: PageMeta?` in place of `page`, `pageSize` and `total`, and `reprocess` takes the replacement
+  file. Listing principals, scopes and keys failed and now works, `mimeType` and `pageSize` filter document lists, a triple's
+  category reaches the server, and `Tier.ESCALATED`, `ResultKind.ACTION` and `ResultKind.TURN` are known.
+  `Tier.FULL_CONTEXT` and `TierCountsJson.fullContext` are deprecated, since the server no longer sends them. A status such as
+  409 or 415 is `AgentMemoryHttpException`, and an unexpected body is `AgentMemoryTransportException`.
+- Over WebSocket each `Session` has its own session on the server. All of them used to share one, which the driver switched
+  between requests while SurrealDB ran those requests concurrently, so a query could be answered as another session's user.
+  `closeSession` ends the server session and fails its live queries.
+- Session variables stay in the driver and travel with each query, over WebSocket as over HTTP. `let` and `unset` send
+  nothing, so a reserved name such as `auth` now fails at the next query. A live query keeps the variables it started with.
+- A live query fails with `SurrealLiveQueryException` when its session signs out, resets or signs in as another user.
+  SurrealDB ends it then without a notification, and the collector used to wait forever.
+- Tokens are renewed with the `refresh` RPC. The driver sent the refresh token to `signin`, which SurrealDB refuses, and hid
+  the failure, so a session expired. A renewal that fails is now a `ConnectionEvent.Error`.
+- `signin`, `signup`, `authenticate`, `invalidate` and `reset` no longer send the session's token, so an expired one can be
+  replaced. Over HTTP a 401 or 403 is a `SurrealAuthenticationException`, and `autoAuthenticate` reacts to it.
+- A request whose connection dropped is sent again only after its session has its token, namespace and database back. It
+  could run before them, as nobody.
+- The first request no longer hangs now and then on the JVM. Two threads could each wait for the other to finish loading a
+  random number generator, one in the driver and one in Ktor. Request ids are now uuids.
+- `Feature.SurrealML` is deprecated. SurrealDB 4.0 removed it, and the driver never implemented it.
 - `Surreal.close()` closes its WebSocket. The driver cancelled its own teardown before it ran, so the socket often stayed
   open and on the JVM kept a Ktor selector thread on `Dispatchers.IO`, which has 64. After that many closed clients, each
   new connection waited seconds. A client closed while still connecting, and a socket dropped because the driver could not
