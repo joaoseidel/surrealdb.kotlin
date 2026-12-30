@@ -17,7 +17,7 @@ import com.surrealdb.kotlin.core.runtime.codec.parseLiveNotification
 import com.surrealdb.kotlin.core.runtime.deriveWsEndpoint
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
-import io.ktor.client.plugins.websocket.webSocketSession
+import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
 import io.ktor.websocket.CloseReason
@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -149,66 +150,35 @@ internal class WebSocketEngine(
         return result
     }
 
-    override fun close() {
-        terminated = true
-        scope.launch { teardown() }
-    }
-
     private suspend fun connectLoop() {
         try {
             while (!terminated) {
                 publishEvent(ConnectionEvent.Connecting)
-                val newSession =
-                    try {
-                        httpClient.webSocketSession(urlString = deriveWsEndpoint(config.url)) {
-                            header(HttpHeaders.SecWebSocketProtocol, WIRE_FORMAT)
+                var connected = false
+                val cause =
+                    runCatching {
+                        httpClient.webSocket(
+                            urlString = deriveWsEndpoint(config.url),
+                            request = { header(HttpHeaders.SecWebSocketProtocol, WIRE_FORMAT) },
+                        ) {
+                            connected = true
+                            serve(this)
                         }
-                    } catch (cause: CancellationException) {
-                        throw cause
-                    } catch (cause: Throwable) {
-                        publishEvent(ConnectionEvent.Error(cause))
-                        if (!reconnect.allowed) {
-                            failAllPending(SurrealTransportException("Failed to connect", cause))
-                            return
-                        }
-                        val delayMs = reconnect.nextDelay()
-                        publishEvent(ConnectionEvent.Reconnecting(reconnect.attempt, delayMs))
-                        delay(delayMs)
-                        continue
-                    }
+                    }.exceptionOrNull()
 
-                // Before anything is replayed onto the new socket, so a pass left over
-                // from the previous one cannot issue a second copy of a live query.
-                reissueJob?.cancelAndJoin()
-
-                stateMutex.withLock { wsSession = newSession }
-                resetAppliedContext()
-                replayPending(newSession)
-
-                val lost = live.reissuable()
-                publishEvent(ConnectionEvent.Connected)
-                ready = true
-                readyDeferred.complete(Unit)
-                reconnect.reset()
-
-                // Launched rather than awaited: re-issuing sends RPCs whose replies only
-                // arrive once this coroutine is inside readLoop.
-                reissueJob = scope.launch { reissueLiveQueries(lost) }
-
-                val cause = runCatching { readLoop(newSession) }.exceptionOrNull()
-                ready = false
-                readyDeferred = CompletableDeferred()
-
-                stateMutex.withLock { if (wsSession === newSession) wsSession = null }
-                resetAppliedContext()
-
-                publishEvent(ConnectionEvent.Disconnected)
+                if (terminated) return
+                if (connected) {
+                    publishEvent(ConnectionEvent.Disconnected)
+                } else if (cause is CancellationException) {
+                    throw cause
+                }
                 if (cause != null && cause !is CancellationException) {
                     publishEvent(ConnectionEvent.Error(cause))
                 }
 
-                if (terminated || !reconnect.allowed) {
-                    failAllPending(SurrealTransportException("WebSocket terminated", cause))
+                if (!reconnect.allowed) {
+                    val message = if (connected) "WebSocket terminated" else "Failed to connect"
+                    failAllPending(SurrealTransportException(message, cause))
                     return
                 }
 
@@ -223,6 +193,35 @@ internal class WebSocketEngine(
             if (!readyDeferred.isCompleted) {
                 readyDeferred.completeExceptionally(SurrealTransportException("Engine terminated"))
             }
+        }
+    }
+
+    private suspend fun serve(newSession: DefaultClientWebSocketSession) {
+        // Before anything is replayed onto the new socket, so a pass left over
+        // from the previous one cannot issue a second copy of a live query.
+        reissueJob?.cancelAndJoin()
+
+        stateMutex.withLock { wsSession = newSession }
+        resetAppliedContext()
+        replayPending(newSession)
+
+        val lost = live.reissuable()
+        publishEvent(ConnectionEvent.Connected)
+        ready = true
+        readyDeferred.complete(Unit)
+        reconnect.reset()
+
+        // Launched rather than awaited: re-issuing sends RPCs whose replies only
+        // arrive once this coroutine is inside readLoop.
+        reissueJob = scope.launch { reissueLiveQueries(lost) }
+
+        try {
+            readLoop(newSession)
+        } finally {
+            ready = false
+            readyDeferred = CompletableDeferred()
+            stateMutex.withLock { wsSession = null }
+            resetAppliedContext()
         }
     }
 
@@ -386,22 +385,22 @@ internal class WebSocketEngine(
         live.closeAll(cause)
     }
 
-    private suspend fun teardown() {
+    override suspend fun close() {
         terminated = true
         reissueJob?.cancel()
-        connectLoopJob?.cancel()
-        val sessionToClose =
+        val socket =
             stateMutex.withLock {
-                val s = wsSession
                 pendingRequests.values.forEach {
                     it.deferred.completeExceptionally(SurrealTransportException("Engine closed"))
                 }
                 pendingRequests.clear()
-                wsSession = null
-                s
+                wsSession
             }
         live.closeAll()
-        sessionToClose?.close(CloseReason(CloseReason.Codes.NORMAL, "Client closed"))
+        withTimeoutOrNull(config.requestTimeoutMillis) {
+            socket?.close(CloseReason(CloseReason.Codes.NORMAL, "Client closed"))
+        }
+        connectLoopJob?.cancelAndJoin()
         publishEvent(ConnectionEvent.Disconnected)
     }
 

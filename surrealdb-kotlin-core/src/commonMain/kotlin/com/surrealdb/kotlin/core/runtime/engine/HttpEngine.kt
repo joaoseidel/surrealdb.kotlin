@@ -195,7 +195,7 @@ internal class HttpEngine(
             throw SurrealProtocolException("Unable to decode the SurrealDB import response", cause)
         }
 
-    override fun close() {
+    override suspend fun close() {
         publishEvent(ConnectionEvent.Disconnected)
     }
 }
