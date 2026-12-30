@@ -42,6 +42,8 @@ public data class SupersessionStatsJson(
 @Serializable
 public data class TierCountsJson(
     val direct: Int = 0,
+    val escalated: Int = 0,
+    @Deprecated("The server sends escalated instead.")
     val fullContext: Int = 0,
     val hybrid: Int = 0,
 )

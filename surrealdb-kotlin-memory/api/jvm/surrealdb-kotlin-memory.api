@@ -61,6 +61,11 @@ public abstract class com/surrealdb/kotlin/memory/AgentMemoryException : java/la
 	public final fun getTypeUri ()Ljava/lang/String;
 }
 
+public final class com/surrealdb/kotlin/memory/AgentMemoryHttpException : com/surrealdb/kotlin/memory/AgentMemoryException {
+	public fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
 public final class com/surrealdb/kotlin/memory/AgentMemoryNotFoundException : com/surrealdb/kotlin/memory/AgentMemoryException {
 	public fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;)V
 	public synthetic fun <init> (ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -442,19 +447,15 @@ public final class com/surrealdb/kotlin/memory/model/ChunkJson$Companion {
 public final class com/surrealdb/kotlin/memory/model/ChunkPageJson {
 	public static final field Companion Lcom/surrealdb/kotlin/memory/model/ChunkPageJson$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/util/List;III)V
-	public synthetic fun <init> (Ljava/util/List;IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Lcom/surrealdb/kotlin/memory/model/PageMeta;)V
+	public synthetic fun <init> (Ljava/util/List;Lcom/surrealdb/kotlin/memory/model/PageMeta;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
-	public final fun component2 ()I
-	public final fun component3 ()I
-	public final fun component4 ()I
-	public final fun copy (Ljava/util/List;III)Lcom/surrealdb/kotlin/memory/model/ChunkPageJson;
-	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/memory/model/ChunkPageJson;Ljava/util/List;IIIILjava/lang/Object;)Lcom/surrealdb/kotlin/memory/model/ChunkPageJson;
+	public final fun component2 ()Lcom/surrealdb/kotlin/memory/model/PageMeta;
+	public final fun copy (Ljava/util/List;Lcom/surrealdb/kotlin/memory/model/PageMeta;)Lcom/surrealdb/kotlin/memory/model/ChunkPageJson;
+	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/memory/model/ChunkPageJson;Ljava/util/List;Lcom/surrealdb/kotlin/memory/model/PageMeta;ILjava/lang/Object;)Lcom/surrealdb/kotlin/memory/model/ChunkPageJson;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getChunks ()Ljava/util/List;
-	public final fun getPage ()I
-	public final fun getPageSize ()I
-	public final fun getTotal ()I
+	public final fun getPage ()Lcom/surrealdb/kotlin/memory/model/PageMeta;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -868,19 +869,15 @@ public final class com/surrealdb/kotlin/memory/model/DocumentKeywordsResponse$Co
 public final class com/surrealdb/kotlin/memory/model/DocumentPageJson {
 	public static final field Companion Lcom/surrealdb/kotlin/memory/model/DocumentPageJson$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/util/List;III)V
-	public synthetic fun <init> (Ljava/util/List;IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Lcom/surrealdb/kotlin/memory/model/PageMeta;)V
+	public synthetic fun <init> (Ljava/util/List;Lcom/surrealdb/kotlin/memory/model/PageMeta;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
-	public final fun component2 ()I
-	public final fun component3 ()I
-	public final fun component4 ()I
-	public final fun copy (Ljava/util/List;III)Lcom/surrealdb/kotlin/memory/model/DocumentPageJson;
-	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/memory/model/DocumentPageJson;Ljava/util/List;IIIILjava/lang/Object;)Lcom/surrealdb/kotlin/memory/model/DocumentPageJson;
+	public final fun component2 ()Lcom/surrealdb/kotlin/memory/model/PageMeta;
+	public final fun copy (Ljava/util/List;Lcom/surrealdb/kotlin/memory/model/PageMeta;)Lcom/surrealdb/kotlin/memory/model/DocumentPageJson;
+	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/memory/model/DocumentPageJson;Ljava/util/List;Lcom/surrealdb/kotlin/memory/model/PageMeta;ILjava/lang/Object;)Lcom/surrealdb/kotlin/memory/model/DocumentPageJson;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDocuments ()Ljava/util/List;
-	public final fun getPage ()I
-	public final fun getPageSize ()I
-	public final fun getTotal ()I
+	public final fun getPage ()Lcom/surrealdb/kotlin/memory/model/PageMeta;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -1823,19 +1820,15 @@ public final class com/surrealdb/kotlin/memory/model/KeywordJson$Companion {
 public final class com/surrealdb/kotlin/memory/model/KeywordPageJson {
 	public static final field Companion Lcom/surrealdb/kotlin/memory/model/KeywordPageJson$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/util/List;III)V
-	public synthetic fun <init> (Ljava/util/List;IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Lcom/surrealdb/kotlin/memory/model/PageMeta;)V
+	public synthetic fun <init> (Ljava/util/List;Lcom/surrealdb/kotlin/memory/model/PageMeta;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
-	public final fun component2 ()I
-	public final fun component3 ()I
-	public final fun component4 ()I
-	public final fun copy (Ljava/util/List;III)Lcom/surrealdb/kotlin/memory/model/KeywordPageJson;
-	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/memory/model/KeywordPageJson;Ljava/util/List;IIIILjava/lang/Object;)Lcom/surrealdb/kotlin/memory/model/KeywordPageJson;
+	public final fun component2 ()Lcom/surrealdb/kotlin/memory/model/PageMeta;
+	public final fun copy (Ljava/util/List;Lcom/surrealdb/kotlin/memory/model/PageMeta;)Lcom/surrealdb/kotlin/memory/model/KeywordPageJson;
+	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/memory/model/KeywordPageJson;Ljava/util/List;Lcom/surrealdb/kotlin/memory/model/PageMeta;ILjava/lang/Object;)Lcom/surrealdb/kotlin/memory/model/KeywordPageJson;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getKeywords ()Ljava/util/List;
-	public final fun getPage ()I
-	public final fun getPageSize ()I
-	public final fun getTotal ()I
+	public final fun getPage ()Lcom/surrealdb/kotlin/memory/model/PageMeta;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -2027,6 +2020,39 @@ public final synthetic class com/surrealdb/kotlin/memory/model/MintedKey$$serial
 }
 
 public final class com/surrealdb/kotlin/memory/model/MintedKey$Companion {
+	public final fun serializer ()Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/surrealdb/kotlin/memory/model/PageMeta {
+	public static final field Companion Lcom/surrealdb/kotlin/memory/model/PageMeta$Companion;
+	public fun <init> ()V
+	public fun <init> (ZLjava/lang/String;Ljava/lang/Long;)V
+	public synthetic fun <init> (ZLjava/lang/String;Ljava/lang/Long;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/Long;
+	public final fun copy (ZLjava/lang/String;Ljava/lang/Long;)Lcom/surrealdb/kotlin/memory/model/PageMeta;
+	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/memory/model/PageMeta;ZLjava/lang/String;Ljava/lang/Long;ILjava/lang/Object;)Lcom/surrealdb/kotlin/memory/model/PageMeta;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getHasMore ()Z
+	public final fun getNextCursor ()Ljava/lang/String;
+	public final fun getTotalSize ()Ljava/lang/Long;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final synthetic class com/surrealdb/kotlin/memory/model/PageMeta$$serializer : kotlinx/serialization/internal/GeneratedSerializer {
+	public static final field INSTANCE Lcom/surrealdb/kotlin/memory/model/PageMeta$$serializer;
+	public final fun childSerializers ()[Lkotlinx/serialization/KSerializer;
+	public final fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Lcom/surrealdb/kotlin/memory/model/PageMeta;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public final fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun serialize (Lkotlinx/serialization/encoding/Encoder;Lcom/surrealdb/kotlin/memory/model/PageMeta;)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun typeParametersSerializers ()[Lkotlinx/serialization/KSerializer;
+}
+
+public final class com/surrealdb/kotlin/memory/model/PageMeta$Companion {
 	public final fun serializer ()Lkotlinx/serialization/KSerializer;
 }
 
@@ -2545,12 +2571,14 @@ public final class com/surrealdb/kotlin/memory/model/RelationSummaryJson$Compani
 }
 
 public final class com/surrealdb/kotlin/memory/model/ResultKind : java/lang/Enum {
+	public static final field ACTION Lcom/surrealdb/kotlin/memory/model/ResultKind;
 	public static final field ATTRIBUTE Lcom/surrealdb/kotlin/memory/model/ResultKind;
 	public static final field CHUNK Lcom/surrealdb/kotlin/memory/model/ResultKind;
 	public static final field Companion Lcom/surrealdb/kotlin/memory/model/ResultKind$Companion;
 	public static final field ENTITY Lcom/surrealdb/kotlin/memory/model/ResultKind;
 	public static final field MEMORY_CHUNK Lcom/surrealdb/kotlin/memory/model/ResultKind;
 	public static final field SECTION Lcom/surrealdb/kotlin/memory/model/ResultKind;
+	public static final field TURN Lcom/surrealdb/kotlin/memory/model/ResultKind;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public final fun getWire ()Ljava/lang/String;
 	public static fun valueOf (Ljava/lang/String;)Lcom/surrealdb/kotlin/memory/model/ResultKind;
@@ -2789,6 +2817,7 @@ public final class com/surrealdb/kotlin/memory/model/Tier : java/lang/Enum {
 	public static final field CACHE Lcom/surrealdb/kotlin/memory/model/Tier;
 	public static final field Companion Lcom/surrealdb/kotlin/memory/model/Tier$Companion;
 	public static final field DIRECT Lcom/surrealdb/kotlin/memory/model/Tier;
+	public static final field ESCALATED Lcom/surrealdb/kotlin/memory/model/Tier;
 	public static final field FULL_CONTEXT Lcom/surrealdb/kotlin/memory/model/Tier;
 	public static final field HYBRID Lcom/surrealdb/kotlin/memory/model/Tier;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
@@ -2804,15 +2833,17 @@ public final class com/surrealdb/kotlin/memory/model/Tier$Companion {
 public final class com/surrealdb/kotlin/memory/model/TierCountsJson {
 	public static final field Companion Lcom/surrealdb/kotlin/memory/model/TierCountsJson$Companion;
 	public fun <init> ()V
-	public fun <init> (III)V
-	public synthetic fun <init> (IIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (IIII)V
+	public synthetic fun <init> (IIIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()I
 	public final fun component2 ()I
 	public final fun component3 ()I
-	public final fun copy (III)Lcom/surrealdb/kotlin/memory/model/TierCountsJson;
-	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/memory/model/TierCountsJson;IIIILjava/lang/Object;)Lcom/surrealdb/kotlin/memory/model/TierCountsJson;
+	public final fun component4 ()I
+	public final fun copy (IIII)Lcom/surrealdb/kotlin/memory/model/TierCountsJson;
+	public static synthetic fun copy$default (Lcom/surrealdb/kotlin/memory/model/TierCountsJson;IIIIILjava/lang/Object;)Lcom/surrealdb/kotlin/memory/model/TierCountsJson;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDirect ()I
+	public final fun getEscalated ()I
 	public final fun getFullContext ()I
 	public final fun getHybrid ()I
 	public fun hashCode ()I
@@ -3242,8 +3273,8 @@ public final class com/surrealdb/kotlin/memory/ns/DocumentsNamespace {
 	public static synthetic fun query$default (Lcom/surrealdb/kotlin/memory/ns/DocumentsNamespace;Ljava/lang/String;Lcom/surrealdb/kotlin/memory/model/QueryMode;Ljava/lang/Integer;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/lang/Double;Ljava/util/List;Ljava/lang/Integer;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Lcom/surrealdb/kotlin/memory/model/QueryFilter;Lcom/surrealdb/kotlin/memory/model/DocGeoFilterJson;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun recomputeLinks (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun recomputeLinks$default (Lcom/surrealdb/kotlin/memory/ns/DocumentsNamespace;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun reprocess (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun reprocess$default (Lcom/surrealdb/kotlin/memory/ns/DocumentsNamespace;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun reprocess (Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun reprocess$default (Lcom/surrealdb/kotlin/memory/ns/DocumentsNamespace;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun upload ([BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun upload$default (Lcom/surrealdb/kotlin/memory/ns/DocumentsNamespace;[BLjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }

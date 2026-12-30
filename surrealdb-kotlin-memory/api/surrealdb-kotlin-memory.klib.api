@@ -149,11 +149,13 @@ final enum class com.surrealdb.kotlin.memory.model/QueryMode : kotlin/Enum<com.s
 }
 
 final enum class com.surrealdb.kotlin.memory.model/ResultKind : kotlin/Enum<com.surrealdb.kotlin.memory.model/ResultKind> { // com.surrealdb.kotlin.memory.model/ResultKind|null[0]
+    enum entry ACTION // com.surrealdb.kotlin.memory.model/ResultKind.ACTION|null[0]
     enum entry ATTRIBUTE // com.surrealdb.kotlin.memory.model/ResultKind.ATTRIBUTE|null[0]
     enum entry CHUNK // com.surrealdb.kotlin.memory.model/ResultKind.CHUNK|null[0]
     enum entry ENTITY // com.surrealdb.kotlin.memory.model/ResultKind.ENTITY|null[0]
     enum entry MEMORY_CHUNK // com.surrealdb.kotlin.memory.model/ResultKind.MEMORY_CHUNK|null[0]
     enum entry SECTION // com.surrealdb.kotlin.memory.model/ResultKind.SECTION|null[0]
+    enum entry TURN // com.surrealdb.kotlin.memory.model/ResultKind.TURN|null[0]
 
     final val entries // com.surrealdb.kotlin.memory.model/ResultKind.entries|#static{}entries[0]
         final fun <get-entries>(): kotlin.enums/EnumEntries<com.surrealdb.kotlin.memory.model/ResultKind> // com.surrealdb.kotlin.memory.model/ResultKind.entries.<get-entries>|<get-entries>#static(){}[0]
@@ -172,6 +174,7 @@ final enum class com.surrealdb.kotlin.memory.model/ResultKind : kotlin/Enum<com.
 final enum class com.surrealdb.kotlin.memory.model/Tier : kotlin/Enum<com.surrealdb.kotlin.memory.model/Tier> { // com.surrealdb.kotlin.memory.model/Tier|null[0]
     enum entry CACHE // com.surrealdb.kotlin.memory.model/Tier.CACHE|null[0]
     enum entry DIRECT // com.surrealdb.kotlin.memory.model/Tier.DIRECT|null[0]
+    enum entry ESCALATED // com.surrealdb.kotlin.memory.model/Tier.ESCALATED|null[0]
     enum entry FULL_CONTEXT // com.surrealdb.kotlin.memory.model/Tier.FULL_CONTEXT|null[0]
     enum entry HYBRID // com.surrealdb.kotlin.memory.model/Tier.HYBRID|null[0]
 
@@ -559,22 +562,16 @@ final class com.surrealdb.kotlin.memory.model/ChunkJson { // com.surrealdb.kotli
 }
 
 final class com.surrealdb.kotlin.memory.model/ChunkPageJson { // com.surrealdb.kotlin.memory.model/ChunkPageJson|null[0]
-    constructor <init>(kotlin.collections/List<com.surrealdb.kotlin.memory.model/ChunkJson> = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...) // com.surrealdb.kotlin.memory.model/ChunkPageJson.<init>|<init>(kotlin.collections.List<com.surrealdb.kotlin.memory.model.ChunkJson>;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    constructor <init>(kotlin.collections/List<com.surrealdb.kotlin.memory.model/ChunkJson> = ..., com.surrealdb.kotlin.memory.model/PageMeta? = ...) // com.surrealdb.kotlin.memory.model/ChunkPageJson.<init>|<init>(kotlin.collections.List<com.surrealdb.kotlin.memory.model.ChunkJson>;com.surrealdb.kotlin.memory.model.PageMeta?){}[0]
 
     final val chunks // com.surrealdb.kotlin.memory.model/ChunkPageJson.chunks|{}chunks[0]
         final fun <get-chunks>(): kotlin.collections/List<com.surrealdb.kotlin.memory.model/ChunkJson> // com.surrealdb.kotlin.memory.model/ChunkPageJson.chunks.<get-chunks>|<get-chunks>(){}[0]
     final val page // com.surrealdb.kotlin.memory.model/ChunkPageJson.page|{}page[0]
-        final fun <get-page>(): kotlin/Int // com.surrealdb.kotlin.memory.model/ChunkPageJson.page.<get-page>|<get-page>(){}[0]
-    final val pageSize // com.surrealdb.kotlin.memory.model/ChunkPageJson.pageSize|{}pageSize[0]
-        final fun <get-pageSize>(): kotlin/Int // com.surrealdb.kotlin.memory.model/ChunkPageJson.pageSize.<get-pageSize>|<get-pageSize>(){}[0]
-    final val total // com.surrealdb.kotlin.memory.model/ChunkPageJson.total|{}total[0]
-        final fun <get-total>(): kotlin/Int // com.surrealdb.kotlin.memory.model/ChunkPageJson.total.<get-total>|<get-total>(){}[0]
+        final fun <get-page>(): com.surrealdb.kotlin.memory.model/PageMeta? // com.surrealdb.kotlin.memory.model/ChunkPageJson.page.<get-page>|<get-page>(){}[0]
 
     final fun component1(): kotlin.collections/List<com.surrealdb.kotlin.memory.model/ChunkJson> // com.surrealdb.kotlin.memory.model/ChunkPageJson.component1|component1(){}[0]
-    final fun component2(): kotlin/Int // com.surrealdb.kotlin.memory.model/ChunkPageJson.component2|component2(){}[0]
-    final fun component3(): kotlin/Int // com.surrealdb.kotlin.memory.model/ChunkPageJson.component3|component3(){}[0]
-    final fun component4(): kotlin/Int // com.surrealdb.kotlin.memory.model/ChunkPageJson.component4|component4(){}[0]
-    final fun copy(kotlin.collections/List<com.surrealdb.kotlin.memory.model/ChunkJson> = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...): com.surrealdb.kotlin.memory.model/ChunkPageJson // com.surrealdb.kotlin.memory.model/ChunkPageJson.copy|copy(kotlin.collections.List<com.surrealdb.kotlin.memory.model.ChunkJson>;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun component2(): com.surrealdb.kotlin.memory.model/PageMeta? // com.surrealdb.kotlin.memory.model/ChunkPageJson.component2|component2(){}[0]
+    final fun copy(kotlin.collections/List<com.surrealdb.kotlin.memory.model/ChunkJson> = ..., com.surrealdb.kotlin.memory.model/PageMeta? = ...): com.surrealdb.kotlin.memory.model/ChunkPageJson // com.surrealdb.kotlin.memory.model/ChunkPageJson.copy|copy(kotlin.collections.List<com.surrealdb.kotlin.memory.model.ChunkJson>;com.surrealdb.kotlin.memory.model.PageMeta?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.memory.model/ChunkPageJson.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.memory.model/ChunkPageJson.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.surrealdb.kotlin.memory.model/ChunkPageJson.toString|toString(){}[0]
@@ -1013,22 +1010,16 @@ final class com.surrealdb.kotlin.memory.model/DocumentKeywordsResponse { // com.
 }
 
 final class com.surrealdb.kotlin.memory.model/DocumentPageJson { // com.surrealdb.kotlin.memory.model/DocumentPageJson|null[0]
-    constructor <init>(kotlin.collections/List<com.surrealdb.kotlin.memory.model/DocumentJson> = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...) // com.surrealdb.kotlin.memory.model/DocumentPageJson.<init>|<init>(kotlin.collections.List<com.surrealdb.kotlin.memory.model.DocumentJson>;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    constructor <init>(kotlin.collections/List<com.surrealdb.kotlin.memory.model/DocumentJson> = ..., com.surrealdb.kotlin.memory.model/PageMeta? = ...) // com.surrealdb.kotlin.memory.model/DocumentPageJson.<init>|<init>(kotlin.collections.List<com.surrealdb.kotlin.memory.model.DocumentJson>;com.surrealdb.kotlin.memory.model.PageMeta?){}[0]
 
     final val documents // com.surrealdb.kotlin.memory.model/DocumentPageJson.documents|{}documents[0]
         final fun <get-documents>(): kotlin.collections/List<com.surrealdb.kotlin.memory.model/DocumentJson> // com.surrealdb.kotlin.memory.model/DocumentPageJson.documents.<get-documents>|<get-documents>(){}[0]
     final val page // com.surrealdb.kotlin.memory.model/DocumentPageJson.page|{}page[0]
-        final fun <get-page>(): kotlin/Int // com.surrealdb.kotlin.memory.model/DocumentPageJson.page.<get-page>|<get-page>(){}[0]
-    final val pageSize // com.surrealdb.kotlin.memory.model/DocumentPageJson.pageSize|{}pageSize[0]
-        final fun <get-pageSize>(): kotlin/Int // com.surrealdb.kotlin.memory.model/DocumentPageJson.pageSize.<get-pageSize>|<get-pageSize>(){}[0]
-    final val total // com.surrealdb.kotlin.memory.model/DocumentPageJson.total|{}total[0]
-        final fun <get-total>(): kotlin/Int // com.surrealdb.kotlin.memory.model/DocumentPageJson.total.<get-total>|<get-total>(){}[0]
+        final fun <get-page>(): com.surrealdb.kotlin.memory.model/PageMeta? // com.surrealdb.kotlin.memory.model/DocumentPageJson.page.<get-page>|<get-page>(){}[0]
 
     final fun component1(): kotlin.collections/List<com.surrealdb.kotlin.memory.model/DocumentJson> // com.surrealdb.kotlin.memory.model/DocumentPageJson.component1|component1(){}[0]
-    final fun component2(): kotlin/Int // com.surrealdb.kotlin.memory.model/DocumentPageJson.component2|component2(){}[0]
-    final fun component3(): kotlin/Int // com.surrealdb.kotlin.memory.model/DocumentPageJson.component3|component3(){}[0]
-    final fun component4(): kotlin/Int // com.surrealdb.kotlin.memory.model/DocumentPageJson.component4|component4(){}[0]
-    final fun copy(kotlin.collections/List<com.surrealdb.kotlin.memory.model/DocumentJson> = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...): com.surrealdb.kotlin.memory.model/DocumentPageJson // com.surrealdb.kotlin.memory.model/DocumentPageJson.copy|copy(kotlin.collections.List<com.surrealdb.kotlin.memory.model.DocumentJson>;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun component2(): com.surrealdb.kotlin.memory.model/PageMeta? // com.surrealdb.kotlin.memory.model/DocumentPageJson.component2|component2(){}[0]
+    final fun copy(kotlin.collections/List<com.surrealdb.kotlin.memory.model/DocumentJson> = ..., com.surrealdb.kotlin.memory.model/PageMeta? = ...): com.surrealdb.kotlin.memory.model/DocumentPageJson // com.surrealdb.kotlin.memory.model/DocumentPageJson.copy|copy(kotlin.collections.List<com.surrealdb.kotlin.memory.model.DocumentJson>;com.surrealdb.kotlin.memory.model.PageMeta?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.memory.model/DocumentPageJson.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.memory.model/DocumentPageJson.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.surrealdb.kotlin.memory.model/DocumentPageJson.toString|toString(){}[0]
@@ -1966,22 +1957,16 @@ final class com.surrealdb.kotlin.memory.model/KeywordJson { // com.surrealdb.kot
 }
 
 final class com.surrealdb.kotlin.memory.model/KeywordPageJson { // com.surrealdb.kotlin.memory.model/KeywordPageJson|null[0]
-    constructor <init>(kotlin.collections/List<com.surrealdb.kotlin.memory.model/KeywordJson> = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...) // com.surrealdb.kotlin.memory.model/KeywordPageJson.<init>|<init>(kotlin.collections.List<com.surrealdb.kotlin.memory.model.KeywordJson>;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    constructor <init>(kotlin.collections/List<com.surrealdb.kotlin.memory.model/KeywordJson> = ..., com.surrealdb.kotlin.memory.model/PageMeta? = ...) // com.surrealdb.kotlin.memory.model/KeywordPageJson.<init>|<init>(kotlin.collections.List<com.surrealdb.kotlin.memory.model.KeywordJson>;com.surrealdb.kotlin.memory.model.PageMeta?){}[0]
 
     final val keywords // com.surrealdb.kotlin.memory.model/KeywordPageJson.keywords|{}keywords[0]
         final fun <get-keywords>(): kotlin.collections/List<com.surrealdb.kotlin.memory.model/KeywordJson> // com.surrealdb.kotlin.memory.model/KeywordPageJson.keywords.<get-keywords>|<get-keywords>(){}[0]
     final val page // com.surrealdb.kotlin.memory.model/KeywordPageJson.page|{}page[0]
-        final fun <get-page>(): kotlin/Int // com.surrealdb.kotlin.memory.model/KeywordPageJson.page.<get-page>|<get-page>(){}[0]
-    final val pageSize // com.surrealdb.kotlin.memory.model/KeywordPageJson.pageSize|{}pageSize[0]
-        final fun <get-pageSize>(): kotlin/Int // com.surrealdb.kotlin.memory.model/KeywordPageJson.pageSize.<get-pageSize>|<get-pageSize>(){}[0]
-    final val total // com.surrealdb.kotlin.memory.model/KeywordPageJson.total|{}total[0]
-        final fun <get-total>(): kotlin/Int // com.surrealdb.kotlin.memory.model/KeywordPageJson.total.<get-total>|<get-total>(){}[0]
+        final fun <get-page>(): com.surrealdb.kotlin.memory.model/PageMeta? // com.surrealdb.kotlin.memory.model/KeywordPageJson.page.<get-page>|<get-page>(){}[0]
 
     final fun component1(): kotlin.collections/List<com.surrealdb.kotlin.memory.model/KeywordJson> // com.surrealdb.kotlin.memory.model/KeywordPageJson.component1|component1(){}[0]
-    final fun component2(): kotlin/Int // com.surrealdb.kotlin.memory.model/KeywordPageJson.component2|component2(){}[0]
-    final fun component3(): kotlin/Int // com.surrealdb.kotlin.memory.model/KeywordPageJson.component3|component3(){}[0]
-    final fun component4(): kotlin/Int // com.surrealdb.kotlin.memory.model/KeywordPageJson.component4|component4(){}[0]
-    final fun copy(kotlin.collections/List<com.surrealdb.kotlin.memory.model/KeywordJson> = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...): com.surrealdb.kotlin.memory.model/KeywordPageJson // com.surrealdb.kotlin.memory.model/KeywordPageJson.copy|copy(kotlin.collections.List<com.surrealdb.kotlin.memory.model.KeywordJson>;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun component2(): com.surrealdb.kotlin.memory.model/PageMeta? // com.surrealdb.kotlin.memory.model/KeywordPageJson.component2|component2(){}[0]
+    final fun copy(kotlin.collections/List<com.surrealdb.kotlin.memory.model/KeywordJson> = ..., com.surrealdb.kotlin.memory.model/PageMeta? = ...): com.surrealdb.kotlin.memory.model/KeywordPageJson // com.surrealdb.kotlin.memory.model/KeywordPageJson.copy|copy(kotlin.collections.List<com.surrealdb.kotlin.memory.model.KeywordJson>;com.surrealdb.kotlin.memory.model.PageMeta?){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.memory.model/KeywordPageJson.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.memory.model/KeywordPageJson.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.surrealdb.kotlin.memory.model/KeywordPageJson.toString|toString(){}[0]
@@ -2163,6 +2148,38 @@ final class com.surrealdb.kotlin.memory.model/MintedKey { // com.surrealdb.kotli
 
     final object Companion { // com.surrealdb.kotlin.memory.model/MintedKey.Companion|null[0]
         final fun serializer(): kotlinx.serialization/KSerializer<com.surrealdb.kotlin.memory.model/MintedKey> // com.surrealdb.kotlin.memory.model/MintedKey.Companion.serializer|serializer(){}[0]
+    }
+}
+
+final class com.surrealdb.kotlin.memory.model/PageMeta { // com.surrealdb.kotlin.memory.model/PageMeta|null[0]
+    constructor <init>(kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Long? = ...) // com.surrealdb.kotlin.memory.model/PageMeta.<init>|<init>(kotlin.Boolean;kotlin.String?;kotlin.Long?){}[0]
+
+    final val hasMore // com.surrealdb.kotlin.memory.model/PageMeta.hasMore|{}hasMore[0]
+        final fun <get-hasMore>(): kotlin/Boolean // com.surrealdb.kotlin.memory.model/PageMeta.hasMore.<get-hasMore>|<get-hasMore>(){}[0]
+    final val nextCursor // com.surrealdb.kotlin.memory.model/PageMeta.nextCursor|{}nextCursor[0]
+        final fun <get-nextCursor>(): kotlin/String? // com.surrealdb.kotlin.memory.model/PageMeta.nextCursor.<get-nextCursor>|<get-nextCursor>(){}[0]
+    final val totalSize // com.surrealdb.kotlin.memory.model/PageMeta.totalSize|{}totalSize[0]
+        final fun <get-totalSize>(): kotlin/Long? // com.surrealdb.kotlin.memory.model/PageMeta.totalSize.<get-totalSize>|<get-totalSize>(){}[0]
+
+    final fun component1(): kotlin/Boolean // com.surrealdb.kotlin.memory.model/PageMeta.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // com.surrealdb.kotlin.memory.model/PageMeta.component2|component2(){}[0]
+    final fun component3(): kotlin/Long? // com.surrealdb.kotlin.memory.model/PageMeta.component3|component3(){}[0]
+    final fun copy(kotlin/Boolean = ..., kotlin/String? = ..., kotlin/Long? = ...): com.surrealdb.kotlin.memory.model/PageMeta // com.surrealdb.kotlin.memory.model/PageMeta.copy|copy(kotlin.Boolean;kotlin.String?;kotlin.Long?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.memory.model/PageMeta.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.memory.model/PageMeta.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.surrealdb.kotlin.memory.model/PageMeta.toString|toString(){}[0]
+
+    final object $serializer : kotlinx.serialization.internal/GeneratedSerializer<com.surrealdb.kotlin.memory.model/PageMeta> { // com.surrealdb.kotlin.memory.model/PageMeta.$serializer|null[0]
+        final val descriptor // com.surrealdb.kotlin.memory.model/PageMeta.$serializer.descriptor|{}descriptor[0]
+            final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.surrealdb.kotlin.memory.model/PageMeta.$serializer.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+        final fun childSerializers(): kotlin/Array<kotlinx.serialization/KSerializer<*>> // com.surrealdb.kotlin.memory.model/PageMeta.$serializer.childSerializers|childSerializers(){}[0]
+        final fun deserialize(kotlinx.serialization.encoding/Decoder): com.surrealdb.kotlin.memory.model/PageMeta // com.surrealdb.kotlin.memory.model/PageMeta.$serializer.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+        final fun serialize(kotlinx.serialization.encoding/Encoder, com.surrealdb.kotlin.memory.model/PageMeta) // com.surrealdb.kotlin.memory.model/PageMeta.$serializer.serialize|serialize(kotlinx.serialization.encoding.Encoder;com.surrealdb.kotlin.memory.model.PageMeta){}[0]
+    }
+
+    final object Companion { // com.surrealdb.kotlin.memory.model/PageMeta.Companion|null[0]
+        final fun serializer(): kotlinx.serialization/KSerializer<com.surrealdb.kotlin.memory.model/PageMeta> // com.surrealdb.kotlin.memory.model/PageMeta.Companion.serializer|serializer(){}[0]
     }
 }
 
@@ -2908,10 +2925,12 @@ final class com.surrealdb.kotlin.memory.model/SupersessionStatsJson { // com.sur
 }
 
 final class com.surrealdb.kotlin.memory.model/TierCountsJson { // com.surrealdb.kotlin.memory.model/TierCountsJson|null[0]
-    constructor <init>(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...) // com.surrealdb.kotlin.memory.model/TierCountsJson.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    constructor <init>(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...) // com.surrealdb.kotlin.memory.model/TierCountsJson.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
 
     final val direct // com.surrealdb.kotlin.memory.model/TierCountsJson.direct|{}direct[0]
         final fun <get-direct>(): kotlin/Int // com.surrealdb.kotlin.memory.model/TierCountsJson.direct.<get-direct>|<get-direct>(){}[0]
+    final val escalated // com.surrealdb.kotlin.memory.model/TierCountsJson.escalated|{}escalated[0]
+        final fun <get-escalated>(): kotlin/Int // com.surrealdb.kotlin.memory.model/TierCountsJson.escalated.<get-escalated>|<get-escalated>(){}[0]
     final val fullContext // com.surrealdb.kotlin.memory.model/TierCountsJson.fullContext|{}fullContext[0]
         final fun <get-fullContext>(): kotlin/Int // com.surrealdb.kotlin.memory.model/TierCountsJson.fullContext.<get-fullContext>|<get-fullContext>(){}[0]
     final val hybrid // com.surrealdb.kotlin.memory.model/TierCountsJson.hybrid|{}hybrid[0]
@@ -2920,7 +2939,8 @@ final class com.surrealdb.kotlin.memory.model/TierCountsJson { // com.surrealdb.
     final fun component1(): kotlin/Int // com.surrealdb.kotlin.memory.model/TierCountsJson.component1|component1(){}[0]
     final fun component2(): kotlin/Int // com.surrealdb.kotlin.memory.model/TierCountsJson.component2|component2(){}[0]
     final fun component3(): kotlin/Int // com.surrealdb.kotlin.memory.model/TierCountsJson.component3|component3(){}[0]
-    final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...): com.surrealdb.kotlin.memory.model/TierCountsJson // com.surrealdb.kotlin.memory.model/TierCountsJson.copy|copy(kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+    final fun component4(): kotlin/Int // com.surrealdb.kotlin.memory.model/TierCountsJson.component4|component4(){}[0]
+    final fun copy(kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ..., kotlin/Int = ...): com.surrealdb.kotlin.memory.model/TierCountsJson // com.surrealdb.kotlin.memory.model/TierCountsJson.copy|copy(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.memory.model/TierCountsJson.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.memory.model/TierCountsJson.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.surrealdb.kotlin.memory.model/TierCountsJson.toString|toString(){}[0]
@@ -3353,7 +3373,7 @@ final class com.surrealdb.kotlin.memory.ns/DocumentsNamespace { // com.surrealdb
     final suspend fun list(kotlin/String? = ..., kotlin/String? = ..., kotlin/Int? = ..., kotlin/Int? = ..., kotlin/String? = ...): com.surrealdb.kotlin.memory.model/DocumentPageJson // com.surrealdb.kotlin.memory.ns/DocumentsNamespace.list|list(kotlin.String?;kotlin.String?;kotlin.Int?;kotlin.Int?;kotlin.String?){}[0]
     final suspend fun query(kotlin/String, com.surrealdb.kotlin.memory.model/QueryMode? = ..., kotlin/Int? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin/Double? = ..., kotlin.collections/List<com.surrealdb.kotlin.memory.model/GraphEdgeKind>? = ..., kotlin/Int? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., kotlin/Boolean? = ..., com.surrealdb.kotlin.memory.model/QueryFilter? = ..., com.surrealdb.kotlin.memory.model/DocGeoFilterJson? = ..., kotlin/String? = ...): com.surrealdb.kotlin.memory.model/QueryResponseJson // com.surrealdb.kotlin.memory.ns/DocumentsNamespace.query|query(kotlin.String;com.surrealdb.kotlin.memory.model.QueryMode?;kotlin.Int?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.Double?;kotlin.collections.List<com.surrealdb.kotlin.memory.model.GraphEdgeKind>?;kotlin.Int?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;kotlin.Boolean?;com.surrealdb.kotlin.memory.model.QueryFilter?;com.surrealdb.kotlin.memory.model.DocGeoFilterJson?;kotlin.String?){}[0]
     final suspend fun recomputeLinks(kotlin/String? = ...): com.surrealdb.kotlin.memory.model/RecomputeLinksResponse // com.surrealdb.kotlin.memory.ns/DocumentsNamespace.recomputeLinks|recomputeLinks(kotlin.String?){}[0]
-    final suspend fun reprocess(kotlin/String, kotlin/String? = ...): com.surrealdb.kotlin.memory.model/UploadResponse // com.surrealdb.kotlin.memory.ns/DocumentsNamespace.reprocess|reprocess(kotlin.String;kotlin.String?){}[0]
+    final suspend fun reprocess(kotlin/String, kotlin/ByteArray, kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/List<kotlin.collections/List<kotlin/String>>? = ..., kotlin/String? = ...): com.surrealdb.kotlin.memory.model/UploadResponse // com.surrealdb.kotlin.memory.ns/DocumentsNamespace.reprocess|reprocess(kotlin.String;kotlin.ByteArray;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.List<kotlin.collections.List<kotlin.String>>?;kotlin.String?){}[0]
     final suspend fun upload(kotlin/ByteArray, kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/List<kotlin.collections/List<kotlin/String>>? = ..., kotlin/String? = ...): com.surrealdb.kotlin.memory.model/UploadResponse // com.surrealdb.kotlin.memory.ns/DocumentsNamespace.upload|upload(kotlin.ByteArray;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.List<kotlin.collections.List<kotlin.String>>?;kotlin.String?){}[0]
 }
 
@@ -3477,6 +3497,10 @@ final class com.surrealdb.kotlin.memory/AgentMemory { // com.surrealdb.kotlin.me
 
 final class com.surrealdb.kotlin.memory/AgentMemoryAuthException : com.surrealdb.kotlin.memory/AgentMemoryException { // com.surrealdb.kotlin.memory/AgentMemoryAuthException|null[0]
     constructor <init>(kotlin/Int, kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonElement> = ...) // com.surrealdb.kotlin.memory/AgentMemoryAuthException.<init>|<init>(kotlin.Int;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonElement>){}[0]
+}
+
+final class com.surrealdb.kotlin.memory/AgentMemoryHttpException : com.surrealdb.kotlin.memory/AgentMemoryException { // com.surrealdb.kotlin.memory/AgentMemoryHttpException|null[0]
+    constructor <init>(kotlin/Int, kotlin/String, kotlin/String? = ..., kotlin/String? = ..., kotlin/String? = ..., kotlin.collections/Map<kotlin/String, kotlinx.serialization.json/JsonElement> = ...) // com.surrealdb.kotlin.memory/AgentMemoryHttpException.<init>|<init>(kotlin.Int;kotlin.String;kotlin.String?;kotlin.String?;kotlin.String?;kotlin.collections.Map<kotlin.String,kotlinx.serialization.json.JsonElement>){}[0]
 }
 
 final class com.surrealdb.kotlin.memory/AgentMemoryNotFoundException : com.surrealdb.kotlin.memory/AgentMemoryException { // com.surrealdb.kotlin.memory/AgentMemoryNotFoundException|null[0]

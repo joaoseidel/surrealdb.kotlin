@@ -1,6 +1,7 @@
 package com.surrealdb.kotlin.memory.ns
 
 import com.surrealdb.kotlin.memory.AgentMemoryTransport
+import com.surrealdb.kotlin.memory.listField
 import com.surrealdb.kotlin.memory.model.AuditResponseJson
 import com.surrealdb.kotlin.memory.model.AuditRowJson
 import com.surrealdb.kotlin.memory.model.EffectiveGrantsJson
@@ -23,7 +24,7 @@ public class PrincipalsNamespace internal constructor(
 
     public suspend fun list(onBehalfOf: String? = null): List<PrincipalJson> {
         val body = transport.get(base, headers = onBehalfOfHeader(onBehalfOf)) ?: return emptyList()
-        return transport.json.decodeFromJsonElement(ListSerializer(PrincipalJson.serializer()), body)
+        return transport.decode(ListSerializer(PrincipalJson.serializer()), body.listField("principals"))
     }
 
     public suspend fun get(
@@ -31,7 +32,7 @@ public class PrincipalsNamespace internal constructor(
         onBehalfOf: String? = null,
     ): PrincipalJson {
         val body = transport.get("$base/${quotePath(principalId)}", headers = onBehalfOfHeader(onBehalfOf))
-        return transport.json.decodeFromJsonElement(PrincipalJson.serializer(), body!!)
+        return transport.decode(PrincipalJson.serializer(), body)
     }
 
     public suspend fun effective(
@@ -46,7 +47,7 @@ public class PrincipalsNamespace internal constructor(
                 mapOf("path" to path, "asOf" to asOf),
                 onBehalfOfHeader(onBehalfOf),
             )
-        return transport.json.decodeFromJsonElement(EffectiveGrantsJson.serializer(), body!!)
+        return transport.decode(EffectiveGrantsJson.serializer(), body)
     }
 
     public suspend fun grant(
@@ -61,7 +62,7 @@ public class PrincipalsNamespace internal constructor(
                 grantBody(path, verbs),
                 onBehalfOfHeader(onBehalfOf),
             )
-        return transport.json.decodeFromJsonElement(PrincipalJson.serializer(), body!!)
+        return transport.decode(PrincipalJson.serializer(), body)
     }
 
     public suspend fun revoke(
@@ -76,7 +77,7 @@ public class PrincipalsNamespace internal constructor(
                 grantBody(path, verbs),
                 headers = onBehalfOfHeader(onBehalfOf),
             )
-        return transport.json.decodeFromJsonElement(PrincipalJson.serializer(), body!!)
+        return transport.decode(PrincipalJson.serializer(), body)
     }
 
     private fun grantBody(
@@ -96,7 +97,7 @@ public class ScopesNamespace internal constructor(
 
     public suspend fun list(onBehalfOf: String? = null): List<ScopeNodeJson> {
         val body = transport.get(base, headers = onBehalfOfHeader(onBehalfOf)) ?: return emptyList()
-        return transport.json.decodeFromJsonElement(ListSerializer(ScopeNodeJson.serializer()), body)
+        return transport.decode(ListSerializer(ScopeNodeJson.serializer()), body.listField("scopes"))
     }
 
     public suspend fun register(
@@ -112,7 +113,7 @@ public class ScopesNamespace internal constructor(
                 description?.let { put("description", it) }
             }
         val body = transport.post(base, payload, onBehalfOfHeader(onBehalfOf))
-        return transport.json.decodeFromJsonElement(ScopeNodeJson.serializer(), body!!)
+        return transport.decode(ScopeNodeJson.serializer(), body)
     }
 
     public suspend fun delete(
@@ -128,7 +129,7 @@ public class ScopesNamespace internal constructor(
     ): ForgetScopeResponseJson {
         val payload = buildJsonObject { path?.let { put("path", it) } }
         val body = transport.post("$base/forget", payload, onBehalfOfHeader(onBehalfOf))
-        return transport.json.decodeFromJsonElement(ForgetScopeResponseJson.serializer(), body!!)
+        return transport.decode(ForgetScopeResponseJson.serializer(), body)
     }
 
     /**
@@ -184,6 +185,6 @@ public class AuditNamespace internal constructor(
                 ),
                 onBehalfOfHeader(onBehalfOf),
             ) ?: return emptyList()
-        return transport.json.decodeFromJsonElement(AuditResponseJson.serializer(), body).rows
+        return transport.decode(AuditResponseJson.serializer(), body).rows
     }
 }

@@ -18,10 +18,12 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.util.flattenEntries
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlin.time.Duration
 
 internal val DEFAULT_TIMEOUT: Duration = Duration.parse("PT30S")
@@ -49,6 +51,8 @@ internal fun quotePath(value: String): String =
     }
 
 private val hexDigits: CharArray = "0123456789ABCDEF".toCharArray()
+
+internal fun JsonElement.listField(name: String): JsonElement = (this as? JsonObject)?.get(name) ?: this
 
 internal const val ON_BEHALF_OF_HEADER: String = "X-Spectron-On-Behalf-Of"
 
@@ -84,12 +88,6 @@ internal class AgentMemoryTransport(
         headers: Map<String, String> = emptyMap(),
         params: Map<String, Any?> = emptyMap(),
     ): JsonElement? = request(HttpMethod.Post, path, params = params, jsonBody = body, extraHeaders = headers)
-
-    suspend fun put(
-        path: String,
-        body: JsonElement? = null,
-        headers: Map<String, String> = emptyMap(),
-    ): JsonElement? = request(HttpMethod.Put, path, jsonBody = body, extraHeaders = headers)
 
     suspend fun delete(
         path: String,
@@ -127,6 +125,16 @@ internal class AgentMemoryTransport(
             multipart = buildMultipart(file, filename, mimeType, fields),
             extraHeaders = headers,
         )
+
+    fun <T> decode(
+        deserializer: DeserializationStrategy<T>,
+        body: JsonElement?,
+    ): T =
+        try {
+            json.decodeFromJsonElement(deserializer, body ?: JsonNull)
+        } catch (cause: SerializationException) {
+            throw AgentMemoryTransportException(title = "Unexpected response", detail = cause.message, cause = cause)
+        }
 
     suspend fun getRawBytes(
         path: String,

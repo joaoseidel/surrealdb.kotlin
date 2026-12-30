@@ -79,6 +79,17 @@ public class AgentMemoryServerException(
     cause: Throwable? = null,
 ) : AgentMemoryException(status, title, detail, typeUri, instance, extensions, cause)
 
+/** A status that no other subclass covers, such as 409 or 415. */
+public class AgentMemoryHttpException(
+    status: Int,
+    title: String,
+    detail: String? = null,
+    typeUri: String? = null,
+    instance: String? = null,
+    extensions: Map<String, JsonElement> = emptyMap(),
+) : AgentMemoryException(status, title, detail, typeUri, instance, extensions)
+
+/** The request got no response, or a response the client cannot read. */
 public class AgentMemoryTransportException(
     status: Int = 0,
     title: String = "Connection failed",
@@ -144,7 +155,7 @@ internal fun errorFromResponse(
         }
 
         else -> {
-            AgentMemoryServerException(status, title, detail, typeUri, instance, extensions)
+            AgentMemoryHttpException(status, title, detail, typeUri, instance, extensions)
         }
     }
 }
