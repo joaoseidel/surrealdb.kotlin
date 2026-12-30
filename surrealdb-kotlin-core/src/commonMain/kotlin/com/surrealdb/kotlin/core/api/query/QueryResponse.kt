@@ -18,15 +18,16 @@ internal fun firstQueryResult(response: JsonElement): JsonElement {
     return unwrapStatement(first)
 }
 
-internal fun statementResults(response: JsonElement): List<JsonElement> {
+internal fun statementResults(response: JsonElement): List<JsonElement> =
+    statementObjects(response).map(::unwrapStatement)
+
+internal fun statementObjects(response: JsonElement): List<JsonObject> {
     val statements =
         response as? JsonArray
             ?: throw SurrealProtocolException("Expected array response from query, got: $response")
     return statements.map { entry ->
-        unwrapStatement(
-            entry as? JsonObject
-                ?: throw SurrealProtocolException("Expected a statement object in query response, got: $entry"),
-        )
+        entry as? JsonObject
+            ?: throw SurrealProtocolException("Expected a statement object in query response, got: $entry")
     }
 }
 
@@ -43,7 +44,7 @@ internal fun queryRows(
     response: JsonElement,
 ): List<Row> = statementResults(response).flatMap { Row.fromResult(json, it) }
 
-private fun unwrapStatement(statement: JsonObject): JsonElement {
+internal fun unwrapStatement(statement: JsonObject): JsonElement {
     if (statement["status"]?.jsonPrimitive?.content == "ERR") {
         val message = statement["result"]?.jsonPrimitive?.content ?: "query failed"
         throw SurrealRpcException(code = null, message = message, data = statement)

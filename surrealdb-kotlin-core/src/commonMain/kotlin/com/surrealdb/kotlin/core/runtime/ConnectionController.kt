@@ -262,9 +262,11 @@ internal class ConnectionController(
         sql: String,
         vars: JsonObject,
         txn: String? = null,
+        trace: List<String> = emptyList(),
     ): JsonElement {
+        if (trace.isNotEmpty()) requireFeature(Feature.QueryTrace)
         val session = snapshot(sessionId)
-        return engine.query(sql, session.bind(vars).takeIf { it.isNotEmpty() }, session, txn)
+        return engine.query(sql, session.bind(vars).takeIf { it.isNotEmpty() }, session, txn, trace)
     }
 
     suspend fun sql(

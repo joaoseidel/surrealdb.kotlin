@@ -43,7 +43,7 @@ internal class HttpEngine(
     scope: CoroutineScope,
 ) : RpcEngine(config, httpClient, codec) {
     override val features: Set<Feature> =
-        setOf(Feature.ExportImport, Feature.RefreshTokens, Feature.SqlDialects)
+        setOf(Feature.ExportImport, Feature.RefreshTokens, Feature.SqlDialects, Feature.QueryTrace)
 
     private val versionCheck = ServerVersionCheck(config, scope, ::version)
 

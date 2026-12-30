@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -220,6 +221,7 @@ internal abstract class RpcEngine(
         vars: JsonObject?,
         session: SessionSnapshot,
         txn: String?,
+        trace: List<String>,
     ): JsonElement =
         unwrap(
             dispatch(
@@ -228,7 +230,10 @@ internal abstract class RpcEngine(
                     params =
                         buildList {
                             add(JsonPrimitive(sql))
-                            if (vars != null) add(vars)
+                            if (vars != null || trace.isNotEmpty()) add(vars ?: JsonNull)
+                            if (trace.isNotEmpty()) {
+                                add(buildJsonObject { put("trace", JsonArray(trace.map(::JsonPrimitive))) })
+                            }
                         },
                     txn = txn,
                 ),

@@ -77,6 +77,7 @@ internal class WebSocketEngine(
             Feature.TransactionOptions,
             Feature.RefreshTokens,
             Feature.SqlDialects,
+            Feature.QueryTrace,
         )
 
     private val reconnect = ReconnectContext(config.reconnect)

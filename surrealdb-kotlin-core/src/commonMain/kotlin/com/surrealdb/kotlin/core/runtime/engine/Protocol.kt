@@ -79,6 +79,7 @@ internal interface Protocol {
         vars: JsonObject?,
         session: SessionSnapshot,
         txn: String?,
+        trace: List<String> = emptyList(),
     ): JsonElement
 
     suspend fun sql(

@@ -4,8 +4,11 @@ import com.surrealdb.kotlin.core.api.data.Row
 import com.surrealdb.kotlin.core.api.query.BoundQuery
 import com.surrealdb.kotlin.core.api.query.QueryContext
 import com.surrealdb.kotlin.core.api.query.SqlResult
+import com.surrealdb.kotlin.core.api.query.TraceKind
+import com.surrealdb.kotlin.core.api.query.TracedStatement
 import com.surrealdb.kotlin.core.api.query.queryRows
 import com.surrealdb.kotlin.core.api.query.sqlResult
+import com.surrealdb.kotlin.core.api.query.tracedStatements
 import kotlinx.serialization.json.Json
 
 /**
@@ -37,6 +40,12 @@ public class Transaction internal constructor(
                 txn = txnId,
             ),
         )
+
+    /** As [Session.queryTraced], inside this transaction. */
+    public suspend fun queryTraced(
+        bound: BoundQuery,
+        kinds: Set<TraceKind> = TraceKind.entries.toSet(),
+    ): List<TracedStatement> = tracedStatements(json, session.queryTracedJson(bound, kinds, txnId))
 
     /**
      * As [Session.pgsql], inside this transaction.
