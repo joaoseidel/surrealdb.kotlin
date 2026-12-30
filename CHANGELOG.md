@@ -12,6 +12,17 @@
   category reaches the server, and `Tier.ESCALATED`, `ResultKind.ACTION` and `ResultKind.TURN` are known.
   `Tier.FULL_CONTEXT` and `TierCountsJson.fullContext` are deprecated, since the server no longer sends them. A status such as
   409 or 415 is `AgentMemoryHttpException`, and an unexpected body is `AgentMemoryTransportException`.
+- **Breaking.** A server outside SurrealDB 3.0.0 to below 5.0.0 is refused with `SurrealUnsupportedVersionException`, by every
+  request and before it is sent. Over WebSocket it is a `ConnectionEvent.Error` on connect as well. A pre-release or nightly
+  build counts as the release it leads to, and a server that refuses to name its version is let through. The driver asks for
+  the version once per WebSocket and before the first HTTP request. `versionCheck = false` in `Surreal.Config` turns it off.
+- `Surreal.supports(feature)` answers for the transport and the server's version together, where `features` knows only the
+  transport. A call the server is too old for throws `SurrealFeatureNotSupportedException` before it is sent. `Feature` gains
+  `QueryStreaming`, `SqlDialects` and `QueryTrace`, which the driver does not implement yet, and HTTP now lists
+  `RefreshTokens`, since it already renewed tokens.
+- `Surreal.health()` asks `GET /health` on either transport. It answers false when the server says it cannot serve, and throws
+  when the server cannot be reached or denies the route.
+- `Session.version()` no longer sends the session's token. SurrealDB answers a stale one with a 401 instead of its version.
 - Over WebSocket each `Session` has its own session on the server. All of them used to share one, which the driver switched
   between requests while SurrealDB ran those requests concurrently, so a query could be answered as another session's user.
   `closeSession` ends the server session and fails its live queries.
