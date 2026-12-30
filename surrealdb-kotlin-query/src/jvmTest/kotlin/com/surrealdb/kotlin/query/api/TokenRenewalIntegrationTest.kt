@@ -3,8 +3,11 @@ package com.surrealdb.kotlin.query.api
 import com.surrealdb.kotlin.core.api.Credentials
 import com.surrealdb.kotlin.core.api.Database
 import com.surrealdb.kotlin.core.api.Namespace
+import com.surrealdb.kotlin.core.api.Session
 import com.surrealdb.kotlin.core.api.Surreal
+import com.surrealdb.kotlin.core.api.error.SurrealAuthenticationException
 import com.surrealdb.kotlin.query.api.query.surql
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -19,7 +22,10 @@ private val NS = Namespace("renewal")
 private val DB = Database("renewal")
 private val ADA = Credentials.RecordUser(NS, DB, "account", buildJsonObject { put("name", "ada") })
 
-private suspend fun defineAccess(duration: String) {
+private suspend fun defineAccess(
+    duration: String,
+    refresh: Boolean = true,
+) {
     val client = Surreal(Surreal.Config(url = integrationEndpoint()))
     try {
         val root = client.session()
@@ -31,7 +37,7 @@ private suspend fun defineAccess(duration: String) {
                 DEFINE ACCESS OVERWRITE account ON DATABASE TYPE RECORD
                     SIGNUP (CREATE user SET name = ${'$'}name)
                     SIGNIN (SELECT * FROM user WHERE name = ${'$'}name)
-                    WITH REFRESH DURATION FOR TOKEN $duration, FOR SESSION 1h
+                    ${if (refresh) "WITH REFRESH" else ""} DURATION FOR TOKEN $duration, FOR SESSION 1h
                 """.trimIndent(),
             ),
         )
@@ -39,6 +45,13 @@ private suspend fun defineAccess(duration: String) {
         client.close()
     }
 }
+
+private suspend fun Session.access(): String? =
+    query(surql("RETURN { access: \$access }"))
+        .single()
+        .content["access"]
+        ?.jsonPrimitive
+        ?.content
 
 class TokenRenewalIntegrationTest :
     ShouldSpec(
@@ -72,6 +85,31 @@ class TokenRenewalIntegrationTest :
                             row.content["ns"]?.jsonPrimitive?.content shouldBe "renewal"
                         } finally {
                             client.close()
+                        }
+                    }
+                }
+            }
+
+            context("a session whose token has expired") {
+                should("sign in again, by itself with autoAuthenticate and by hand without it") {
+                    runBlocking {
+                        defineAccess(duration = "1s", refresh = false)
+                        val config = Surreal.Config(url = integrationEndpoint())
+                        val automatic = Surreal(config.copy(autoAuthenticate = true, credentialProvider = { ADA }))
+                        val manual = Surreal(config)
+                        try {
+                            val byItself = automatic.session().also { it.signup(ADA) }
+                            val byHand = manual.session().also { it.signup(ADA) }
+                            delay(2_000)
+
+                            shouldThrow<SurrealAuthenticationException> { byHand.access() }
+                            byHand.signin(ADA)
+
+                            byHand.access() shouldBe "account"
+                            byItself.access() shouldBe "account"
+                        } finally {
+                            automatic.close()
+                            manual.close()
                         }
                     }
                 }
