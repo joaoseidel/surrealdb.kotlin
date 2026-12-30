@@ -20,8 +20,11 @@ class FeatureSetTest :
     ShouldSpec(
         {
             context("Surreal.features") {
-                should("advertise only export and import on HTTP, because that is all the HTTP engine implements") {
-                    clientOn("http://localhost:8000").features shouldBe setOf(Feature.ExportImport)
+                should(
+                    "advertise export, import and token renewal on HTTP, because that is all the HTTP engine implements",
+                ) {
+                    clientOn("http://localhost:8000").features shouldBe
+                        setOf(Feature.ExportImport, Feature.RefreshTokens)
                 }
 
                 should("leave export and import off WebSocket, because the server has no such RPC") {
@@ -29,9 +32,16 @@ class FeatureSetTest :
                         setOf(Feature.LiveQueries, Feature.Sessions, Feature.Transactions, Feature.RefreshTokens)
                 }
 
-                should("advertise SurrealML on neither engine until something implements it") {
-                    (Feature.SurrealML in clientOn("http://localhost:8000").features) shouldBe false
-                    (Feature.SurrealML in clientOn("wss://localhost:8000").features) shouldBe false
+                listOf(
+                    Feature.SurrealML,
+                    Feature.QueryStreaming,
+                    Feature.SqlDialects,
+                    Feature.QueryTrace,
+                ).forEach { feature ->
+                    should("advertise $feature on neither engine until something implements it") {
+                        (feature in clientOn("http://localhost:8000").features) shouldBe false
+                        (feature in clientOn("wss://localhost:8000").features) shouldBe false
+                    }
                 }
             }
         },

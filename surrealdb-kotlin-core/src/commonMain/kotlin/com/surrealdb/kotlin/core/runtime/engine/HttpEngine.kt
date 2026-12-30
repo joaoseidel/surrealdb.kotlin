@@ -2,6 +2,7 @@ package com.surrealdb.kotlin.core.runtime.engine
 
 import com.surrealdb.kotlin.core.api.ConnectionEvent
 import com.surrealdb.kotlin.core.api.Feature
+import com.surrealdb.kotlin.core.api.ServerVersion
 import com.surrealdb.kotlin.core.api.Surreal
 import com.surrealdb.kotlin.core.api.error.ErrorKind
 import com.surrealdb.kotlin.core.api.error.SurrealAuthenticationException
@@ -41,11 +42,13 @@ internal class HttpEngine(
     codec: Codec,
     scope: CoroutineScope,
 ) : RpcEngine(config, httpClient, codec) {
-    override val features: Set<Feature> = setOf(Feature.ExportImport)
+    override val features: Set<Feature> = setOf(Feature.ExportImport, Feature.RefreshTokens)
 
     private val versionCheck = ServerVersionCheck(config, scope, ::version)
 
     override suspend fun version(): String = readVersion(post(versionRequest()))
+
+    override suspend fun serverVersion(): ServerVersion? = versionCheck.version()
 
     @Volatile
     private var started = false

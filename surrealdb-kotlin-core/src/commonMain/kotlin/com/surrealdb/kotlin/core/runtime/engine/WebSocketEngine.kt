@@ -2,6 +2,7 @@ package com.surrealdb.kotlin.core.runtime.engine
 
 import com.surrealdb.kotlin.core.api.ConnectionEvent
 import com.surrealdb.kotlin.core.api.Feature
+import com.surrealdb.kotlin.core.api.ServerVersion
 import com.surrealdb.kotlin.core.api.Surreal
 import com.surrealdb.kotlin.core.api.error.SurrealAlreadyExistsException
 import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
@@ -180,6 +181,9 @@ internal class WebSocketEngine(
     }
 
     override suspend fun version(): String = withinRequestTimeout { resending { it.askVersion() } }
+
+    override suspend fun serverVersion(): ServerVersion? =
+        withinRequestTimeout { resending { it.versionCheck.version() } }
 
     override suspend fun dispatch(
         request: RpcRequest,
@@ -445,7 +449,7 @@ internal class WebSocketEngine(
     ): ServerSession {
         suspend fun send(request: RpcRequest) = unwrap(connection.call(request.copy(session = session.id)))
 
-        connection.versionCheck.version()
+        connection.versionCheck.version()?.let(Feature.Sessions::requireIn)
 
         val server = connection.session(session.id)
         server.mutex.withLock {

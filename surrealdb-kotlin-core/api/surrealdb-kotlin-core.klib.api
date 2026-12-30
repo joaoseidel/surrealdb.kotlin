@@ -20,8 +20,11 @@ final enum class com.surrealdb.kotlin.core.api.live/LiveMode : kotlin/Enum<com.s
 final enum class com.surrealdb.kotlin.core.api/Feature : kotlin/Enum<com.surrealdb.kotlin.core.api/Feature> { // com.surrealdb.kotlin.core.api/Feature|null[0]
     enum entry ExportImport // com.surrealdb.kotlin.core.api/Feature.ExportImport|null[0]
     enum entry LiveQueries // com.surrealdb.kotlin.core.api/Feature.LiveQueries|null[0]
+    enum entry QueryStreaming // com.surrealdb.kotlin.core.api/Feature.QueryStreaming|null[0]
+    enum entry QueryTrace // com.surrealdb.kotlin.core.api/Feature.QueryTrace|null[0]
     enum entry RefreshTokens // com.surrealdb.kotlin.core.api/Feature.RefreshTokens|null[0]
     enum entry Sessions // com.surrealdb.kotlin.core.api/Feature.Sessions|null[0]
+    enum entry SqlDialects // com.surrealdb.kotlin.core.api/Feature.SqlDialects|null[0]
     enum entry SurrealML // com.surrealdb.kotlin.core.api/Feature.SurrealML|null[0]
     enum entry Transactions // com.surrealdb.kotlin.core.api/Feature.Transactions|null[0]
 
@@ -798,6 +801,7 @@ final class com.surrealdb.kotlin.core.api/Surreal : kotlin/AutoCloseable { // co
     final suspend fun closeSession(com.surrealdb.kotlin.core.api/Session) // com.surrealdb.kotlin.core.api/Surreal.closeSession|closeSession(com.surrealdb.kotlin.core.api.Session){}[0]
     final suspend fun connect() // com.surrealdb.kotlin.core.api/Surreal.connect|connect(){}[0]
     final suspend fun session(): com.surrealdb.kotlin.core.api/Session // com.surrealdb.kotlin.core.api/Surreal.session|session(){}[0]
+    final suspend fun supports(com.surrealdb.kotlin.core.api/Feature): kotlin/Boolean // com.surrealdb.kotlin.core.api/Surreal.supports|supports(com.surrealdb.kotlin.core.api.Feature){}[0]
 
     final class Config { // com.surrealdb.kotlin.core.api/Surreal.Config|null[0]
         constructor <init>(kotlin/String, kotlinx.serialization.json/Json = ..., kotlin/Boolean = ..., kotlin.coroutines/SuspendFunction0<com.surrealdb.kotlin.core.api/Credentials?>? = ..., kotlin/Function1<com.surrealdb.kotlin.core.api/Surreal.Config, io.ktor.client/HttpClient>? = ..., kotlin/Long = ..., com.surrealdb.kotlin.core.api/ReconnectConfig = ..., kotlin/Long = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // com.surrealdb.kotlin.core.api/Surreal.Config.<init>|<init>(kotlin.String;kotlinx.serialization.json.Json;kotlin.Boolean;kotlin.coroutines.SuspendFunction0<com.surrealdb.kotlin.core.api.Credentials?>?;kotlin.Function1<com.surrealdb.kotlin.core.api.Surreal.Config,io.ktor.client.HttpClient>?;kotlin.Long;com.surrealdb.kotlin.core.api.ReconnectConfig;kotlin.Long;kotlin.Boolean;kotlin.Boolean){}[0]

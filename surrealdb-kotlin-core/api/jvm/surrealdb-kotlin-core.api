@@ -178,8 +178,11 @@ public final class com/surrealdb/kotlin/core/api/Database {
 public final class com/surrealdb/kotlin/core/api/Feature : java/lang/Enum {
 	public static final field ExportImport Lcom/surrealdb/kotlin/core/api/Feature;
 	public static final field LiveQueries Lcom/surrealdb/kotlin/core/api/Feature;
+	public static final field QueryStreaming Lcom/surrealdb/kotlin/core/api/Feature;
+	public static final field QueryTrace Lcom/surrealdb/kotlin/core/api/Feature;
 	public static final field RefreshTokens Lcom/surrealdb/kotlin/core/api/Feature;
 	public static final field Sessions Lcom/surrealdb/kotlin/core/api/Feature;
+	public static final field SqlDialects Lcom/surrealdb/kotlin/core/api/Feature;
 	public static final field SurrealML Lcom/surrealdb/kotlin/core/api/Feature;
 	public static final field Transactions Lcom/surrealdb/kotlin/core/api/Feature;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
@@ -264,6 +267,7 @@ public final class com/surrealdb/kotlin/core/api/Surreal : java/lang/AutoCloseab
 	public final fun getConnectionEvents ()Lkotlinx/coroutines/flow/SharedFlow;
 	public final fun getFeatures ()Ljava/util/Set;
 	public final fun session (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun supports (Lcom/surrealdb/kotlin/core/api/Feature;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
 public final class com/surrealdb/kotlin/core/api/Surreal$Config {

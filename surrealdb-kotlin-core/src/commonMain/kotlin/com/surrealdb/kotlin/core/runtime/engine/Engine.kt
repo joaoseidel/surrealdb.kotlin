@@ -2,6 +2,7 @@ package com.surrealdb.kotlin.core.runtime.engine
 
 import com.surrealdb.kotlin.core.api.ConnectionEvent
 import com.surrealdb.kotlin.core.api.Feature
+import com.surrealdb.kotlin.core.api.ServerVersion
 import com.surrealdb.kotlin.core.api.error.ErrorKind
 import com.surrealdb.kotlin.core.api.error.SurrealAlreadyExistsException
 import com.surrealdb.kotlin.core.api.error.SurrealAuthenticationException
@@ -37,6 +38,8 @@ internal interface Engine : Protocol {
     )
 
     fun publishEvent(event: ConnectionEvent)
+
+    suspend fun serverVersion(): ServerVersion?
 
     suspend fun closeSession(sessionId: String)
 
