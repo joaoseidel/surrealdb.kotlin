@@ -28,10 +28,12 @@ private fun notification(
     result = JsonPrimitive("$liveQueryId/$action"),
 )
 
-private fun source(sql: String = "LIVE SELECT * FROM book") =
-    LiveQuerySource(LiveQuerySpec.Statement(sql, JsonObject(emptyMap()))) {
-        SessionSnapshot(token = null, namespace = "test", database = "test")
-    }
+private fun source(
+    sql: String = "LIVE SELECT * FROM book",
+    sessionId: String = "s1",
+) = LiveQuerySource(LiveQuerySpec.Statement(sql, JsonObject(emptyMap())), sessionId) {
+    SessionSnapshot(id = sessionId, token = null, namespace = "test", database = "test")
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun <T> TestScope.collectInto(flow: Flow<T>): MutableList<T> {

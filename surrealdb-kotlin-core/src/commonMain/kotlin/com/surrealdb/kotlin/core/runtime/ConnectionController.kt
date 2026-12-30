@@ -73,7 +73,7 @@ internal class ConnectionController(
         val bindings = snapshot(sessionId).bind(statement.bindingsAsJsonObject())
         engine.trackLiveQuery(
             liveQueryId,
-            LiveQuerySource(LiveQuerySpec.Statement(statement.surql, bindings)) { snapshot(sessionId) },
+            LiveQuerySource(LiveQuerySpec.Statement(statement.surql, bindings), sessionId) { snapshot(sessionId) },
         )
     }
 
@@ -103,6 +103,7 @@ internal class ConnectionController(
         sessionsMutex.withLock {
             sessions.remove(sessionId)?.renewalJob?.cancel()
         }
+        engine.closeSession(sessionId)
     }
 
     fun supports(feature: Feature): Boolean = feature in engine.features
@@ -225,6 +226,7 @@ internal class ConnectionController(
         sessionsMutex.withLock {
             val s = sessions[sessionId] ?: error("Unknown session $sessionId")
             SessionSnapshot(
+                id = sessionId,
                 token = s.accessToken,
                 namespace = s.namespace,
                 database = s.database,

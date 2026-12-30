@@ -63,6 +63,8 @@ internal abstract class RpcEngine(
         source: LiveQuerySource,
     ): Unit = Unit
 
+    override suspend fun closeSession(sessionId: String): Unit = Unit
+
     final override fun publishEvent(event: ConnectionEvent) {
         _events.tryEmit(event)
     }

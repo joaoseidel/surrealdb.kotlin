@@ -184,6 +184,13 @@ internal class LiveNotificationRouter {
         _failures.tryEmit(LiveQueryFailure(removed.id, cause))
     }
 
+    suspend fun failSession(
+        sessionId: String,
+        cause: Throwable,
+    ) {
+        reissuable().filter { it.source.sessionId == sessionId }.forEach { fail(it.id, cause) }
+    }
+
     suspend fun route(notification: LiveNotification) {
         val dispatch =
             mutex.withLock {

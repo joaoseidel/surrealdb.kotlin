@@ -3,6 +3,7 @@ package com.surrealdb.kotlin.core.runtime.engine
 import com.surrealdb.kotlin.core.api.ConnectionEvent
 import com.surrealdb.kotlin.core.api.Feature
 import com.surrealdb.kotlin.core.api.Surreal
+import com.surrealdb.kotlin.core.api.error.SurrealAlreadyExistsException
 import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
 import com.surrealdb.kotlin.core.api.error.SurrealProtocolException
 import com.surrealdb.kotlin.core.api.error.SurrealTransportException
@@ -95,16 +96,32 @@ internal class WebSocketEngine(
         ) : State
     }
 
+    private class ServerSession {
+        val mutex = Mutex()
+        var attached = false
+        var token: String? = null
+        var namespace: String? = null
+        var database: String? = null
+
+        fun forgetSelection() {
+            namespace = null
+            database = null
+        }
+
+        fun forgetAuth() {
+            token = null
+            forgetSelection()
+        }
+    }
+
     private class ConnectionLost : Exception("The socket closed before the request was answered")
 
     private class Connection(
         private val socket: DefaultClientWebSocketSession,
         private val codec: Codec,
     ) {
-        val contextMutex = Mutex()
-        var appliedToken: String? = null
-        var appliedNamespace: String? = null
-        var appliedDatabase: String? = null
+        private val sessionsMutex = Mutex()
+        private val sessions = mutableMapOf<String, ServerSession>()
 
         private val callsMutex = Mutex()
         private val calls = mutableMapOf<String, CompletableDeferred<RpcResponse>>()
@@ -131,6 +148,11 @@ internal class WebSocketEngine(
             callsMutex.withLock { calls.remove(requestId) }?.complete(response)
         }
 
+        suspend fun session(id: String): ServerSession =
+            sessionsMutex.withLock { sessions.getOrPut(id, ::ServerSession) }
+
+        suspend fun removeSession(id: String): ServerSession? = sessionsMutex.withLock { sessions.remove(id) }
+
         suspend fun lose() {
             callsMutex
                 .withLock {
@@ -156,8 +178,13 @@ internal class WebSocketEngine(
     ): RpcResponse =
         withinRequestTimeout {
             resending { connection ->
-                applyContext(connection, session)
-                connection.call(request)
+                val server = enter(connection, session)
+                try {
+                    connection.call(request.copy(session = session.id))
+                } finally {
+                    if (request.method in AUTH_METHODS) server.forgetAuth()
+                    if (request.method == "use") server.forgetSelection()
+                }
             }
         }
 
@@ -170,16 +197,17 @@ internal class WebSocketEngine(
 
         return withinRequestTimeout {
             resending { connection ->
-                applyContext(connection, session())
+                val snapshot = session()
+                enter(connection, snapshot)
 
                 live.attributing {
-                    val response = connection.call(requestFor(spec))
+                    val response = connection.call(requestFor(spec).copy(session = snapshot.id))
                     response.error?.let { throw mapRpcError(it) }
                     val id =
                         response.result?.jsonPrimitive?.content
                             ?: throw SurrealProtocolException("Live query did not return a subscription id")
 
-                    val events = live.register(id, LiveQuerySource(spec, session))
+                    val events = live.register(id, LiveQuerySource(spec, snapshot.id, session))
                     LiveQuerySubscription(id = id, events = events) {
                         runCatching { kill(id, session()) }
                         live.untrack(id)
@@ -298,9 +326,10 @@ internal class WebSocketEngine(
         for (tracked in lost) {
             try {
                 withinRequestTimeout {
-                    applyContext(connection, tracked.source.session())
+                    val snapshot = tracked.source.session()
+                    enter(connection, snapshot)
                     live.attributing {
-                        val response = connection.call(requestFor(tracked.source.spec))
+                        val response = connection.call(requestFor(tracked.source.spec).copy(session = snapshot.id))
                         response.error?.let { throw mapRpcError(it) }
                         live.rebind(tracked.id, readSubscriptionId(tracked.source.spec, response))
                     }
@@ -383,26 +412,43 @@ internal class WebSocketEngine(
         parseLiveNotification(response)?.let { live.route(it) }
     }
 
-    private suspend fun applyContext(
+    private suspend fun enter(
         connection: Connection,
         session: SessionSnapshot,
-    ) = with(connection) {
-        contextMutex.withLock {
-            if (session.token != appliedToken) {
-                if (session.token != null) {
-                    unwrap(call(newRequest("authenticate", listOf(JsonPrimitive(session.token)))))
+    ): ServerSession {
+        suspend fun send(request: RpcRequest) = unwrap(connection.call(request.copy(session = session.id)))
+
+        val server = connection.session(session.id)
+        server.mutex.withLock {
+            if (!server.attached) {
+                try {
+                    send(newRequest("attach", emptyList()))
+                } catch (attachedByACancelledCall: SurrealAlreadyExistsException) {
                 }
-                appliedToken = session.token
-                appliedNamespace = null
-                appliedDatabase = null
+                server.attached = true
             }
-            if (session.namespace != appliedNamespace || session.database != appliedDatabase) {
-                if (session.namespace != null) {
-                    unwrap(call(useRequest(session.namespace, session.database)))
-                }
-                appliedNamespace = session.namespace
-                appliedDatabase = session.database
+            if (session.token != null && session.token != server.token) {
+                send(newRequest("authenticate", listOf(JsonPrimitive(session.token))))
+                server.token = session.token
+                server.forgetSelection()
             }
+            if (session.namespace != server.namespace || session.database != server.database) {
+                if (session.namespace != null) send(useRequest(session.namespace, session.database))
+                server.namespace = session.namespace
+                server.database = session.database
+            }
+        }
+        return server
+    }
+
+    override suspend fun closeSession(sessionId: String) {
+        live.failSession(sessionId, SurrealLiveQueryException("The session this live query belongs to was closed"))
+        val connection = (state.value as? State.Open)?.connection ?: return
+        if (connection.removeSession(sessionId)?.attached != true) return
+        try {
+            withinRequestTimeout { connection.call(newRequest("detach", emptyList()).copy(session = sessionId)) }
+        } catch (_: ConnectionLost) {
+            return
         }
     }
 
@@ -428,5 +474,7 @@ internal class WebSocketEngine(
          * header and does not rely on that inference outliving the warning.
          */
         const val WIRE_FORMAT = "json"
+
+        val AUTH_METHODS = setOf("signin", "signup", "authenticate", "refresh", "invalidate", "reset")
     }
 }

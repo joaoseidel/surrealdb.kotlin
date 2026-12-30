@@ -2,9 +2,12 @@ package com.surrealdb.kotlin.query.runtime.engine
 
 import com.surrealdb.kotlin.core.api.Database
 import com.surrealdb.kotlin.core.api.Namespace
+import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -16,6 +19,11 @@ private const val TOKEN_A = "h.eyJJRCI6ImEifQ.s"
 private const val TOKEN_B = "h.eyJJRCI6ImIifQ.s"
 
 private fun JsonObject.params(): JsonArray = this["params"]?.jsonArray ?: JsonArray(emptyList())
+
+private fun JsonObject.session(): String = this["session"]?.jsonPrimitive?.content.orEmpty()
+
+private fun List<JsonObject>.authenticatedAs(): Set<String> =
+    filter { it.method() == "authenticate" }.map { it.params()[0].jsonPrimitive.content }.toSet()
 
 private fun List<JsonObject>.uses(): List<JsonArray> = filter { it.method() == "use" }.map { it.params() }
 
@@ -38,7 +46,7 @@ class SessionContextReplayTest :
                         db.ping()
 
                         val onNewSocket = server.received.drop(before)
-                        onNewSocket.map { it.method() } shouldBe listOf("use", "ping")
+                        onNewSocket.map { it.method() } shouldBe listOf("attach", "use", "ping")
                         onNewSocket.uses().single() shouldBe JsonArray(listOf(JsonPrimitive("n"), JsonNull))
                     }
                 }
@@ -62,13 +70,12 @@ class SessionContextReplayTest :
             }
 
             context("two sessions on one socket") {
-                should(
-                    "re-send the pair after the other session's authenticate moved the socket, although the pair is unchanged",
-                ) {
+                should("each have their own session on the server, so one signing in changes nothing for the other") {
                     withServer { server, client, a ->
                         val b = client.session()
                         a.authenticate(TOKEN_A)
                         a.use(Namespace("n"), Database("d"))
+                        a.ping()
                         b.authenticate(TOKEN_B)
                         b.use(Namespace("n"), Database("d"))
                         b.ping()
@@ -76,10 +83,18 @@ class SessionContextReplayTest :
 
                         a.ping()
 
-                        val forA = server.received.drop(before)
-                        forA.map { it.method() } shouldBe listOf("authenticate", "use", "ping")
-                        forA[0].params()[0] shouldBe JsonPrimitive(TOKEN_A)
-                        forA.uses().single() shouldBe JsonArray(listOf(JsonPrimitive("n"), JsonPrimitive("d")))
+                        server.received.drop(before).map { it.method() } shouldBe listOf("ping")
+                        val (forA, forB) =
+                            server.received
+                                .groupBy { it.session() }
+                                .values
+                                .toList()
+                        listOf(forA, forB).forEach { requests ->
+                            requests.map { it.method() }.first() shouldBe "attach"
+                            requests.count { it.method() == "attach" } shouldBe 1
+                        }
+                        forA.authenticatedAs() shouldBe setOf(TOKEN_A)
+                        forB.authenticatedAs() shouldBe setOf(TOKEN_B)
                     }
                 }
 
@@ -98,6 +113,35 @@ class SessionContextReplayTest :
                             .drop(before)
                             .uses()
                             .shouldBeEmpty()
+                    }
+                }
+            }
+
+            context("a session the client closes") {
+                should("be dropped by the server and fail its live queries, which would otherwise go quiet") {
+                    withServer { server, client, survivor ->
+                        val closed = client.session()
+                        val ended = closed.live("book")
+                        val running = survivor.live("book")
+
+                        client.closeSession(closed)
+
+                        shouldThrow<SurrealLiveQueryException> {
+                            withTimeout(PATIENCE_MILLIS) { ended.events.collect { } }
+                        }
+                        server.received.last().method() shouldBe "detach"
+                        client.activeLiveQueries.value shouldBe setOf(running.id)
+                    }
+                }
+
+                should("send nothing when it was never used") {
+                    withServer { server, client, db ->
+                        db.ping()
+                        val before = server.received.size
+
+                        client.closeSession(client.session())
+
+                        server.received.drop(before).shouldBeEmpty()
                     }
                 }
             }
