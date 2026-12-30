@@ -131,6 +131,21 @@ class SessionIsolationIntegrationTest :
                 }
             }
 
+            context("Surreal.sessions") {
+                should("answer with the sessions the server holds for this client, and no other client's") {
+                    onOneSocket { client, root ->
+                        onOneSocket { _, _ -> }
+                        val ada = client.session().also { it.signup(account("ada")) }
+                        val fork = ada.forkSession().also { it.ping() }
+                        client.session()
+
+                        client.sessions() shouldBe setOf(root.id, ada.id, fork.id)
+                        client.closeSession(ada)
+                        client.sessions() shouldBe setOf(root.id, fork.id)
+                    }
+                }
+            }
+
             context("a live query on a socket other users share") {
                 should("keep delivering while they sign in, sign out and close their sessions") {
                     onOneSocket { client, root ->

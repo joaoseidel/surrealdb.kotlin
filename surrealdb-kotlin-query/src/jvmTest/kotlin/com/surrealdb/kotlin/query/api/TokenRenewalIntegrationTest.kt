@@ -1,5 +1,6 @@
 package com.surrealdb.kotlin.query.api
 
+import com.surrealdb.kotlin.core.api.ConnectionEvent
 import com.surrealdb.kotlin.core.api.Credentials
 import com.surrealdb.kotlin.core.api.Database
 import com.surrealdb.kotlin.core.api.Namespace
@@ -9,9 +10,11 @@ import com.surrealdb.kotlin.core.api.error.SurrealAuthenticationException
 import com.surrealdb.kotlin.query.api.query.surql
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.buildJsonObject
@@ -84,6 +87,41 @@ class TokenRenewalIntegrationTest :
                             row.content["access"]?.jsonPrimitive?.content shouldBe "account"
                             row.content["ns"]?.jsonPrimitive?.content shouldBe "renewal"
                         } finally {
+                            client.close()
+                        }
+                    }
+                }
+            }
+
+            context("a session and its fork, holding one refresh token") {
+                should("both stay signed in through two renewals, with no renewal refused") {
+                    runBlocking {
+                        defineAccess(duration = "10s")
+                        val client =
+                            Surreal(Surreal.Config(url = integrationEndpoint(), tokenRenewalLeadMillis = 9_000))
+                        val failures = mutableListOf<ConnectionEvent>()
+                        val watcher =
+                            launch {
+                                client.connectionEvents.collect { if (it is ConnectionEvent.Error) failures += it }
+                            }
+                        try {
+                            val source = client.session().also { it.signup(ADA) }
+                            val fork = source.forkSession()
+                            val held = mutableSetOf(fork.accessToken())
+
+                            withTimeout(9_000) {
+                                while (held.size < 3) {
+                                    delay(50)
+                                    held += fork.accessToken()
+                                }
+                            }
+
+                            source.accessToken() shouldBe fork.accessToken()
+                            source.access() shouldBe "account"
+                            fork.access() shouldBe "account"
+                            failures.shouldBeEmpty()
+                        } finally {
+                            watcher.cancel()
                             client.close()
                         }
                     }

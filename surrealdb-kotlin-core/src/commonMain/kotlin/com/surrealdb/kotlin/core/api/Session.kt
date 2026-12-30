@@ -5,7 +5,6 @@ import com.surrealdb.kotlin.core.api.data.LiveQueryTarget
 import com.surrealdb.kotlin.core.api.data.Row
 import com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException
 import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
-import com.surrealdb.kotlin.core.api.error.SurrealProtocolException
 import com.surrealdb.kotlin.core.api.error.SurrealRpcException
 import com.surrealdb.kotlin.core.api.live.LiveMode
 import com.surrealdb.kotlin.core.api.live.LiveQueryEvent
@@ -18,17 +17,14 @@ import com.surrealdb.kotlin.core.api.query.firstQueryResult
 import com.surrealdb.kotlin.core.api.query.queryRows
 import com.surrealdb.kotlin.core.runtime.ConnectionController
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 import kotlinx.serialization.serializer
 import kotlin.uuid.Uuid
 
@@ -47,10 +43,22 @@ public class Session internal constructor(
     internal val controller: ConnectionController,
     internal val sessionId: String,
 ) : QueryContext {
-    private val authMutex = Mutex()
-
     /** What the server calls this session over WebSocket, as listed by [Surreal.sessions]. */
     public val id: Uuid get() = Uuid.parse(sessionId)
+
+    /**
+     * Open a session that starts as a copy of this one: its namespace, database,
+     * token and variables. From then on each changes on its own, and signing out of
+     * one leaves the other signed in. Live queries and transactions stay with this
+     * session.
+     *
+     * The two hold the same refresh token, which SurrealDB takes only once, so a
+     * renewal by either gives both the new tokens.
+     *
+     * Nothing is sent here, over HTTP as over WebSocket. Close the fork with
+     * [Surreal.closeSession], as any session.
+     */
+    public suspend fun forkSession(): Session = Session(controller, controller.forkSession(sessionId))
 
     /** Current namespace for this session, or null if none has been selected. */
     public suspend fun namespace(): String? = controller.snapshot(sessionId).namespace
@@ -374,35 +382,6 @@ public class Session internal constructor(
 
     private suspend fun holdTokens(tokens: AuthTokens) {
         controller.holdTokens(sessionId, tokens)
-        scheduleRenewalIfPossible()
-    }
-
-    private suspend fun scheduleRenewalIfPossible() {
-        controller.scheduleRenewal(sessionId) {
-            authMutex.lock()
-            try {
-                renewToken()
-            } finally {
-                authMutex.unlock()
-            }
-        }
-    }
-
-    private suspend fun renewToken() {
-        var held: AuthTokens? = null
-        controller.update(sessionId) { held = accessToken?.let { AuthTokens(it, refreshToken) } }
-        val access = held?.accessToken ?: return
-        val refresh = held?.refreshToken ?: return
-
-        val result =
-            controller.refresh(
-                sessionId,
-                buildJsonObject {
-                    put("access", access)
-                    put("refresh", refresh)
-                },
-            )
-        holdTokens(result.asAuthTokensOrNull() ?: throw SurrealProtocolException("refresh did not return a token"))
     }
 
     private suspend fun <T> withAutoAuthRetry(

@@ -32,6 +32,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.time.Clock
 
 private const val YEAR_2100 = 4_102_444_800
 private const val LONG_AGO = 1L
@@ -56,7 +57,7 @@ private data class Call(
     val authorization: String?,
 )
 
-private fun clientAnswering(answer: (Call) -> JsonElement?): Surreal {
+private fun clientAnswering(answer: suspend (Call) -> JsonElement?): Surreal {
     val engine =
         MockEngine { request ->
             val body = (request.body as OutgoingContent.ByteArrayContent).bytes().decodeToString()
@@ -95,6 +96,46 @@ private suspend fun Session.heldRefreshToken(): String? {
     var held: String? = null
     controller.update(sessionId) { held = refreshToken }
     return held
+}
+
+private fun soon() = Clock.System.now().epochSeconds + 2
+
+private class SharedRenewal {
+    val renewed = jwt(YEAR_2100)
+    val refreshes = mutableListOf<Call>()
+    var signOuts = 0
+    val asked = CompletableDeferred<Unit>()
+    val answered = CompletableDeferred<Unit>()
+    private var signIns = 0
+
+    val client =
+        clientAnswering { call ->
+            when (call.method) {
+                "signin" -> {
+                    if (signIns++ == 0) pair(jwt(soon()), "r1") else pair(jwt(YEAR_2100 + 1), "other")
+                }
+
+                "refresh" -> {
+                    refreshes += call
+                    asked.complete(Unit)
+                    answered.await()
+                    if (refreshes.size == 1) pair(renewed, "r2") else null
+                }
+
+                else -> {
+                    if (call.method == "invalidate") signOuts++
+                    JsonNull
+                }
+            }
+        }
+}
+
+private suspend fun Session.holds(
+    access: String,
+    refresh: String,
+) {
+    inRealTime { while (accessToken() != access) delay(10) }
+    heldRefreshToken() shouldBe refresh
 }
 
 private val ROOT = Credentials.RootUser("root", "root")
@@ -162,6 +203,89 @@ class TokenRenewalTest :
                         event.shouldBeInstanceOf<ConnectionEvent.Error>().cause.message shouldBe
                             "refresh did not return a token"
                         client.close()
+                    }
+                }
+            }
+
+            context("a session that signs out while it renews") {
+                should("be signed out again, since the refresh signs its server session back in") {
+                    runTest {
+                        val shared = SharedRenewal()
+                        val db = shared.client.session().also { it.signin(ROOT) }
+                        inRealTime { shared.asked.await() }
+
+                        db.invalidate()
+                        shared.answered.complete(Unit)
+
+                        inRealTime { while (shared.signOuts < 2) delay(10) }
+                        db.accessToken().shouldBeNull()
+                        shared.client.close()
+                    }
+                }
+            }
+
+            context("a session and its fork, which hold one refresh token that works once") {
+                should("both hold the new pair after a single renewal") {
+                    runTest {
+                        val shared = SharedRenewal().apply { answered.complete(Unit) }
+                        val source = shared.client.session().also { it.signin(ROOT) }
+                        val fork = source.forkSession()
+
+                        listOf(source, fork).forEach { it.holds(shared.renewed, "r2") }
+
+                        inRealTime { delay(200) }
+                        shared.refreshes.size shouldBe 1
+                        shared.client.close()
+                    }
+                }
+
+                should("renew the fork after the source is closed") {
+                    runTest {
+                        val shared = SharedRenewal().apply { answered.complete(Unit) }
+                        val source = shared.client.session().also { it.signin(ROOT) }
+                        val fork = source.forkSession()
+
+                        shared.client.closeSession(source)
+
+                        fork.holds(shared.renewed, "r2")
+                        shared.client.close()
+                    }
+                }
+
+                should(
+                    "give the fork the new pair when the source is closed while it renews, as the old one is spent",
+                ) {
+                    runTest {
+                        val shared = SharedRenewal()
+                        val source = shared.client.session().also { it.signin(ROOT) }
+                        inRealTime { shared.asked.await() }
+                        val fork = source.forkSession()
+
+                        shared.client.closeSession(source)
+                        shared.answered.complete(Unit)
+
+                        fork.holds(shared.renewed, "r2")
+                        shared.refreshes.size shouldBe 1
+                        shared.client.close()
+                    }
+                }
+
+                should("leave alone the one that signed out or signed in again while the other renewed") {
+                    runTest {
+                        val shared = SharedRenewal()
+                        val source = shared.client.session().also { it.signin(ROOT) }
+                        val signedOut = source.forkSession()
+                        val signedInAgain = source.forkSession()
+                        inRealTime { shared.asked.await() }
+
+                        signedOut.invalidate()
+                        signedInAgain.signin(ROOT)
+                        shared.answered.complete(Unit)
+
+                        source.holds(shared.renewed, "r2")
+                        signedOut.accessToken().shouldBeNull()
+                        signedInAgain.heldRefreshToken() shouldBe "other"
+                        shared.client.close()
                     }
                 }
             }

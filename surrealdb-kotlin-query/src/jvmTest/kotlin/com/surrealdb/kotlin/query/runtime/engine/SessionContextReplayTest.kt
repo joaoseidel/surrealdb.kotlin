@@ -164,6 +164,25 @@ class SessionContextReplayTest :
                 }
             }
 
+            context("a forked session") {
+                should("be attached and signed in by its first request, as a session of its own") {
+                    withServer { server, _, source ->
+                        source.authenticate(TOKEN_A)
+                        source.use(Namespace("n"), Database("d"))
+                        source.ping()
+                        val before = server.received.size
+
+                        val fork = source.forkSession()
+                        fork.ping()
+
+                        val sent = server.received.drop(before)
+                        sent.map { it.method() } shouldBe listOf("attach", "authenticate", "use", "ping")
+                        sent.map { it.session() }.toSet() shouldBe setOf(fork.id.toString())
+                        sent.authenticatedAs() shouldBe setOf(TOKEN_A)
+                    }
+                }
+            }
+
             context("two sessions on one socket") {
                 should("each have their own session on the server, so one signing in changes nothing for the other") {
                     withServer { server, client, a ->

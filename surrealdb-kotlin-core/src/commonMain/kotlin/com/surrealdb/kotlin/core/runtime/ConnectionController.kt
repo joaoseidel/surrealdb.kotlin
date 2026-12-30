@@ -5,8 +5,10 @@ import com.surrealdb.kotlin.core.api.ConnectionEvent
 import com.surrealdb.kotlin.core.api.Feature
 import com.surrealdb.kotlin.core.api.ServerVersion
 import com.surrealdb.kotlin.core.api.Surreal
+import com.surrealdb.kotlin.core.api.asAuthTokensOrNull
 import com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException
 import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
+import com.surrealdb.kotlin.core.api.error.SurrealProtocolException
 import com.surrealdb.kotlin.core.api.live.LiveNotification
 import com.surrealdb.kotlin.core.api.live.LiveQueryFailure
 import com.surrealdb.kotlin.core.api.live.LiveQuerySubscription
@@ -26,16 +28,22 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
@@ -46,6 +54,17 @@ internal class MutableSessionState {
     var refreshToken: String? = null
     var variables: MutableMap<String, JsonElement> = mutableMapOf()
     var renewalJob: Job? = null
+    var renewalMutex = Mutex()
+
+    fun fork(): MutableSessionState =
+        MutableSessionState().also {
+            it.namespace = namespace
+            it.database = database
+            it.accessToken = accessToken
+            it.refreshToken = refreshToken
+            it.variables = variables.toMutableMap()
+            it.renewalMutex = renewalMutex
+        }
 }
 
 private fun engineFor(
@@ -113,6 +132,15 @@ internal class ConnectionController(
         return id
     }
 
+    suspend fun forkSession(sessionId: String): String {
+        val id = randomId()
+        sessionsMutex.withLock {
+            val source = sessions[sessionId] ?: error("Unknown session $sessionId")
+            sessions[id] = source.fork().also { it.scheduleRenewal(id) }
+        }
+        return id
+    }
+
     suspend fun removeSession(sessionId: String) {
         sessionsMutex.withLock {
             sessions.remove(sessionId)?.renewalJob?.cancel()
@@ -132,8 +160,7 @@ internal class ConnectionController(
         var previous: String? = null
         update(sessionId) {
             previous = accessToken
-            accessToken = tokens.accessToken
-            refreshToken = tokens.refreshToken
+            hold(sessionId, tokens)
         }
         if (previous?.let { isSameUser(it, tokens.accessToken) } != true) {
             failLiveQueries(sessionId, "The session signed in as another user, which ends its live queries")
@@ -191,7 +218,7 @@ internal class ConnectionController(
         token: String,
     ): JsonElement = engine.authenticate(token, withoutToken(sessionId))
 
-    suspend fun refresh(
+    private suspend fun refresh(
         sessionId: String,
         tokens: JsonObject,
     ): JsonElement {
@@ -297,32 +324,54 @@ internal class ConnectionController(
         }
     }
 
-    /**
-     * Schedule JWT renewal for a session: cancels any existing renewal job and
-     * schedules a new one based on the access token's `exp` claim.
-     */
-    suspend fun scheduleRenewal(
+    private fun MutableSessionState.hold(
         sessionId: String,
-        onRenew: suspend () -> Unit,
+        tokens: AuthTokens,
     ) {
-        sessionsMutex.withLock {
-            val s = sessions[sessionId] ?: return@withLock
-            s.renewalJob?.cancel()
-            val token = s.accessToken ?: return@withLock
-            val expiryMs = parseJwtExpiryMillis(token) ?: return@withLock
-            val remainingMs = expiryMs - Clock.System.now().toEpochMilliseconds()
-            val delayMs = renewalDelayMillis(remainingMs, config.tokenRenewalLeadMillis)
-            s.renewalJob =
-                scope.launch {
-                    kotlinx.coroutines.delay(delayMs)
-                    try {
-                        onRenew()
-                    } catch (cause: Throwable) {
-                        ensureActive()
-                        engine.publishEvent(ConnectionEvent.Error(cause))
-                    }
+        accessToken = tokens.accessToken
+        refreshToken = tokens.refreshToken
+        scheduleRenewal(sessionId)
+    }
+
+    private fun MutableSessionState.scheduleRenewal(sessionId: String) {
+        renewalJob?.cancel()
+        if (refreshToken == null) return
+        val expiryMs = accessToken?.let(::parseJwtExpiryMillis) ?: return
+        val remainingMs = expiryMs - Clock.System.now().toEpochMilliseconds()
+        val delayMs = renewalDelayMillis(remainingMs, config.tokenRenewalLeadMillis)
+        renewalJob =
+            scope.launch {
+                delay(delayMs)
+                try {
+                    renewalMutex.withLock { withContext(NonCancellable) { renew(sessionId) } }
+                } catch (cause: Throwable) {
+                    ensureActive()
+                    engine.publishEvent(ConnectionEvent.Error(cause))
                 }
-        }
+            }
+    }
+
+    private suspend fun renew(sessionId: String) {
+        val (access, refresh) =
+            sessionsMutex.withLock { sessions[sessionId]?.run { accessToken to refreshToken } }
+                ?: return
+        if (access == null || refresh == null) return
+        val pair =
+            buildJsonObject {
+                put("access", access)
+                put("refresh", refresh)
+            }
+        val renewed =
+            withTimeout(config.connectLimitMillis) { refresh(sessionId, pair) }.asAuthTokensOrNull()
+                ?: throw SurrealProtocolException("refresh did not return a token")
+        val signedOutMeanwhile =
+            sessionsMutex.withLock {
+                sessions.filterValues { it.refreshToken == refresh }.forEach { (id, holder) ->
+                    holder.hold(id, renewed)
+                }
+                sessions[sessionId]?.accessToken == null && sessionId in sessions
+            }
+        if (signedOutMeanwhile) invalidate(sessionId)
     }
 
     private val shutdown =
