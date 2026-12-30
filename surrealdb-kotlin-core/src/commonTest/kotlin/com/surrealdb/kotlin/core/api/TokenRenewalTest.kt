@@ -100,7 +100,10 @@ private suspend fun Session.heldRefreshToken(): String? {
 
 private fun soon() = Clock.System.now().epochSeconds + 2
 
-private class SharedRenewal {
+private class SharedRenewal(
+    refused: Boolean = false,
+    beforeSignOutIsAnswered: suspend SharedRenewal.() -> Unit = {},
+) {
     val renewed = jwt(YEAR_2100)
     val refreshes = mutableListOf<Call>()
     var signOuts = 0
@@ -119,11 +122,11 @@ private class SharedRenewal {
                     refreshes += call
                     asked.complete(Unit)
                     answered.await()
-                    if (refreshes.size == 1) pair(renewed, "r2") else null
+                    if (refreshes.size == 1 && !refused) pair(renewed, "r2") else null
                 }
 
                 else -> {
-                    if (call.method == "invalidate") signOuts++
+                    if (call.method == "invalidate" && signOuts++ == 0) beforeSignOutIsAnswered()
                     JsonNull
                 }
             }
@@ -219,6 +222,41 @@ class TokenRenewalTest :
 
                         inRealTime { while (shared.signOuts < 2) delay(10) }
                         db.accessToken().shouldBeNull()
+                        shared.client.close()
+                    }
+                }
+            }
+
+            context("a session that signs out around a renewal") {
+                should("be signed out again when the refresh fails, since the server may have carried it out") {
+                    runTest {
+                        val shared = SharedRenewal(refused = true)
+                        val db = shared.client.session().also { it.signin(ROOT) }
+                        inRealTime { shared.asked.await() }
+
+                        db.invalidate()
+                        shared.answered.complete(Unit)
+
+                        inRealTime { while (shared.signOuts < 2) delay(10) }
+                        shared.client.close()
+                    }
+                }
+
+                should("be signed out again when the new pair arrives before the sign-out is answered") {
+                    runTest {
+                        lateinit var db: Session
+                        val shared =
+                            SharedRenewal {
+                                answered.complete(Unit)
+                                while (db.accessToken() != renewed) delay(10)
+                            }
+                        db = shared.client.session().also { it.signin(ROOT) }
+                        inRealTime { shared.asked.await() }
+
+                        inRealTime { db.invalidate() }
+
+                        db.accessToken().shouldBeNull()
+                        shared.signOuts shouldBe 2
                         shared.client.close()
                     }
                 }
