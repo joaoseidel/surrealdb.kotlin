@@ -19,6 +19,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.websocket.WebSockets
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -269,8 +270,8 @@ internal class ConnectionController(
         }
     }
 
-    override fun close() {
-        scope.launch {
+    private val shutdown =
+        scope.launch(start = CoroutineStart.LAZY) {
             sessionsMutex.withLock {
                 sessions.values.forEach { it.renewalJob?.cancel() }
                 sessions.clear()
@@ -279,6 +280,9 @@ internal class ConnectionController(
             if (ownsHttpClient) httpClient.close()
             scope.cancel()
         }
+
+    override fun close() {
+        shutdown.start()
     }
 
     private fun defaultHttpClient(config: Surreal.Config): HttpClient =

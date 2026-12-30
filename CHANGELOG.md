@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `Surreal.close()` closes its WebSocket. The driver cancelled its own teardown before it ran, so the socket often stayed
+  open and on the JVM kept a Ktor selector thread on `Dispatchers.IO`, which has 64. After that many closed clients, each
+  new connection waited seconds. A client closed while still connecting, and a socket dropped because the driver could not
+  read a frame, left theirs open the same way.
 - `Instant`, `Uuid` and the new `Geometry`, `FileRef` and `Range` are written as the SurrealDB type they are in `set { }`,
   `where { }`, function arguments and `surqlTemplate`, and are read by `Row` and `decodeAs`. `Geometry` has a class for each
   of the seven kinds and travels as GeoJSON. `FileRef(bucket, key)` names a file in a bucket and `Range(start, end)` holds

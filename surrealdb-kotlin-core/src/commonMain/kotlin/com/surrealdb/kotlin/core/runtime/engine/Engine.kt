@@ -22,9 +22,7 @@ internal data class SessionSnapshot(
     val variables: Map<String, JsonElement> = emptyMap(),
 )
 
-internal interface Engine :
-    Protocol,
-    AutoCloseable {
+internal interface Engine : Protocol {
     val features: Set<Feature>
     val events: SharedFlow<ConnectionEvent>
     val liveNotifications: SharedFlow<LiveNotification>
@@ -37,6 +35,8 @@ internal interface Engine :
     )
 
     suspend fun start()
+
+    suspend fun close()
 }
 
 /**
