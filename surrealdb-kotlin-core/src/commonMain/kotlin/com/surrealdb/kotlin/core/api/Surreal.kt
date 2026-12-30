@@ -1,5 +1,6 @@
 package com.surrealdb.kotlin.core.api
 
+import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
 import com.surrealdb.kotlin.core.runtime.ConnectionController
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.SharedFlow
@@ -47,7 +48,11 @@ public class Surreal private constructor(
      */
     public suspend fun session(): Session = Session(controller, controller.newSession())
 
-    /** Discard a session, cancelling any token-renewal job it scheduled. */
+    /**
+     * Discard a session, cancelling any token-renewal job it scheduled. Over
+     * WebSocket the server drops its side too, and with it the session's live
+     * queries, whose collectors fail with a [SurrealLiveQueryException].
+     */
     public suspend fun closeSession(session: Session) {
         controller.removeSession(session.sessionId)
     }

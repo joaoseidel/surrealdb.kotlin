@@ -32,7 +32,7 @@ import io.ktor.client.plugins.websocket.WebSockets as ClientWebSockets
 import io.ktor.server.cio.CIO as ServerCIO
 import io.ktor.server.websocket.WebSockets as ServerWebSockets
 
-private val NO_SESSION = SessionSnapshot(token = null, namespace = null, database = null)
+private val NO_SESSION = SessionSnapshot(id = "s1", token = null, namespace = null, database = null)
 
 private class HoldingDispatcher : CoroutineDispatcher() {
     @Volatile
@@ -104,7 +104,7 @@ class LiveQueryReissueTest :
                                 engine.health(NO_SESSION)
                             }
 
-                            methods.toList() shouldBe listOf("live", "ping")
+                            methods.toList() shouldBe listOf("attach", "live", "ping")
                             watcher.cancel()
                         }
                     } finally {

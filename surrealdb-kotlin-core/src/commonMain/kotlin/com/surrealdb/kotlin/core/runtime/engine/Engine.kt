@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.JsonElement
 
 internal data class SessionSnapshot(
+    val id: String,
     val token: String?,
     val namespace: String?,
     val database: String?,
@@ -35,6 +36,8 @@ internal interface Engine : Protocol {
     )
 
     fun publishEvent(event: ConnectionEvent)
+
+    suspend fun closeSession(sessionId: String)
 
     suspend fun start()
 

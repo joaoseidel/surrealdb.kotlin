@@ -27,5 +27,6 @@ internal sealed interface LiveQuerySpec {
  */
 internal class LiveQuerySource(
     val spec: LiveQuerySpec,
+    val sessionId: String,
     val session: suspend () -> SessionSnapshot,
 )

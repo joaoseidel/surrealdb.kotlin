@@ -10,6 +10,7 @@ internal data class RpcRequest(
     val method: String,
     val params: List<JsonElement> = emptyList(),
     val txn: String? = null,
+    val session: String? = null,
 )
 
 @Serializable
