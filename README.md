@@ -116,7 +116,22 @@ The URL decides. Use WebSocket unless you only need short, independent requests.
 | Transactions | Yes | No |
 | Export and import | No | Yes |
 
-An unsupported call throws `SurrealFeatureNotSupportedException`. `client.features` lists what the current connection can do.
+An unsupported call throws `SurrealFeatureNotSupportedException` before it is sent. `client.features` lists what the driver can do over this
+transport. `client.supports(feature)` checks the server's version as well.
+
+### Check the server
+
+The driver asks for the server's version when a WebSocket opens, and before the first HTTP request. Every request to a server outside SurrealDB 3.0.0
+to below 5.0.0 throws `SurrealUnsupportedVersionException`. A beta or nightly build counts as the release it leads to, and a server that refuses to
+name its version is let through. Set `versionCheck = false` in `Surreal.Config` to try another version anyway.
+
+```kotlin
+db.version()     // "surrealdb-4.1.5"
+client.health()  // false when the server says it cannot serve
+db.ping()        // true once the server answers over this connection
+```
+
+`health()` asks `GET /health`, over HTTP for a WebSocket client too, and works without signing in.
 
 ### Declare tables
 
@@ -372,7 +387,8 @@ Requests have no time limit by default. Set `requestTimeoutMillis` in `Surreal.C
 - After a reconnect, the driver sends unanswered requests again. If the server had already run one, a write can happen twice.
 - On SurrealDB 3.x a bearer key granted on a database signs in, and then the server refuses the token it issued. On 4.x it works. 3.x also accepts
   the token of a revoked grant until it expires.
-- SurrealDB 2.x and the embedded engines are unsupported.
+- SurrealDB 2.x and the embedded engines are unsupported. With `versionCheck = false`, 2.x answers over HTTP only, because the driver's WebSocket
+  needs the sessions that 3.0 added.
 - The API is `suspend` functions only. Java callers need their own adapter.
 
 ## Agent Memory
