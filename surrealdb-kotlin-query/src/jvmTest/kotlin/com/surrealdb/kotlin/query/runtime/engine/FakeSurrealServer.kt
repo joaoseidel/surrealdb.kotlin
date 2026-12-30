@@ -1,5 +1,6 @@
 package com.surrealdb.kotlin.query.runtime.engine
 
+import com.surrealdb.kotlin.core.api.Credentials
 import com.surrealdb.kotlin.core.api.ReconnectConfig
 import com.surrealdb.kotlin.core.api.Session
 import com.surrealdb.kotlin.core.api.Surreal
@@ -83,6 +84,9 @@ internal class FakeSurrealServer(
 
     @Volatile
     var unansweredMethod: String? = null
+
+    @Volatile
+    var invalidAuthOnceMethod: String? = null
 
     private val server =
         embeddedServer(CIO, port = 0) {
@@ -206,6 +210,8 @@ internal class FakeSurrealServer(
         ) : Outcome
 
         data object Rejected : Outcome
+
+        data object InvalidAuth : Outcome
     }
 
     private fun reply(text: String): String {
@@ -221,12 +227,16 @@ internal class FakeSurrealServer(
                 ?.content
                 .orEmpty()
 
+        val refused = method == invalidAuthOnceMethod
+        if (refused) invalidAuthOnceMethod = null
+
         val outcome =
-            when (method) {
-                "live" -> startLiveQuery(method, firstParam)
-                "query" -> runStatement(firstParam, params.getOrNull(1) as? JsonObject)
-                "begin" -> Outcome.Ok(JsonPrimitive("txn-${ids.incrementAndGet()}"))
-                "use" -> Outcome.Ok(selectedPair(params))
+            when {
+                refused -> Outcome.InvalidAuth
+                method == "live" -> startLiveQuery(method, firstParam)
+                method == "query" -> runStatement(firstParam, params.getOrNull(1) as? JsonObject)
+                method == "begin" -> Outcome.Ok(JsonPrimitive("txn-${ids.incrementAndGet()}"))
+                method == "use" -> Outcome.Ok(selectedPair(params))
                 else -> Outcome.Ok(JsonNull)
             }
 
@@ -246,6 +256,10 @@ internal class FakeSurrealServer(
                                 put("message", "live query rejected")
                             },
                         )
+                    }
+
+                    Outcome.InvalidAuth -> {
+                        put("error", INVALID_AUTH)
                     }
                 }
             }
@@ -280,7 +294,7 @@ internal class FakeSurrealServer(
             if (sql.startsWith("LIVE ", ignoreCase = true)) {
                 when (val started = startLiveQuery("query", sql, bindings)) {
                     is Outcome.Ok -> started.result
-                    Outcome.Rejected -> return Outcome.Rejected
+                    else -> return started
                 }
             } else {
                 JsonNull
@@ -299,6 +313,14 @@ internal class FakeSurrealServer(
     }
 }
 
+private val INVALID_AUTH =
+    Json.parseToJsonElement(
+        """
+        {"code":-32002,"message":"There was a problem with authentication","kind":"NotAllowed",
+        "details":{"kind":"Auth","details":{"kind":"InvalidAuth"}}}
+        """,
+    )
+
 internal fun JsonObject.method(): String = this["method"]?.jsonPrimitive?.content.orEmpty()
 
 internal const val PATIENCE_MILLIS = 10_000L
@@ -312,11 +334,14 @@ internal suspend fun awaiting(condition: () -> Boolean) {
 internal fun clientFor(
     server: FakeSurrealServer,
     reconnects: Boolean = true,
+    credentialProvider: (suspend () -> Credentials?)? = null,
 ) = Surreal(
     Surreal.Config(
         url = "ws://127.0.0.1:${server.port}",
         reconnect = ReconnectConfig(enabled = reconnects, initialDelayMillis = 10, maxDelayMillis = 50),
         requestTimeoutMillis = PATIENCE_MILLIS,
+        autoAuthenticate = credentialProvider != null,
+        credentialProvider = credentialProvider,
     ),
 )
 
@@ -324,12 +349,13 @@ internal fun withServer(
     liveQueriesBeforeRejecting: Int = Int.MAX_VALUE,
     notifyOnStart: String? = null,
     reconnects: Boolean = true,
+    credentialProvider: (suspend () -> Credentials?)? = null,
     block: suspend CoroutineScope.(FakeSurrealServer, Surreal, Session) -> Unit,
 ) {
     val server = FakeSurrealServer(liveQueriesBeforeRejecting, notifyOnStart)
     server.start()
     try {
-        val client = clientFor(server, reconnects)
+        val client = clientFor(server, reconnects, credentialProvider)
         try {
             runBlocking { block(server, client, client.session()) }
         } finally {
