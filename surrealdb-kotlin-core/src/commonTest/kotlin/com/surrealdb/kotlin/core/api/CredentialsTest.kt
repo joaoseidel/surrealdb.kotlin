@@ -58,10 +58,47 @@ class CredentialsTest :
                     params["vars"] shouldBe null
                 }
 
+                context("for a bearer key") {
+                    should("carry ac and key alone on root, because the server refuses an ns or a db that is null") {
+                        val params = Credentials.BearerAccess("service", "surreal-bearer-id-key").toParams()
+
+                        params.keys shouldContainExactly setOf("ac", "key")
+                        params.text("ac") shouldBe "service"
+                        params.text("key") shouldBe "surreal-bearer-id-key"
+                    }
+
+                    should("add ns and no db on a namespace, because a db beside it looks for another method") {
+                        val params = Credentials.BearerAccess("service", "k", Namespace("app")).toParams()
+
+                        params.keys shouldContainExactly setOf("ac", "key", "ns")
+                        params.text("ns") shouldBe "app"
+                    }
+
+                    should("add both ns and db on a database") {
+                        val params =
+                            Credentials.BearerAccess("service", "k", Namespace("app"), Database("prod")).toParams()
+
+                        params.keys shouldContainExactly setOf("ac", "key", "ns", "db")
+                        params.text("ns") shouldBe "app"
+                        params.text("db") shouldBe "prod"
+                    }
+                }
+
                 should("send a raw escape exactly as given, checking nothing") {
                     val given = buildJsonObject { put("anything", JsonPrimitive(1)) }
 
                     Credentials.Raw(given).toParams() shouldBe given
+                }
+            }
+
+            context("Credentials.BearerAccess") {
+                should("refuse a database without its namespace, which the server answers without naming either") {
+                    val thrown =
+                        shouldThrow<IllegalArgumentException> {
+                            Credentials.BearerAccess("service", "k", database = Database("prod"))
+                        }
+
+                    thrown.message.orEmpty() shouldContain "needs the namespace"
                 }
             }
 

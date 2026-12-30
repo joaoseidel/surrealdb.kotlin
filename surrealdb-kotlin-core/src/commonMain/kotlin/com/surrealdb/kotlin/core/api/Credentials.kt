@@ -10,7 +10,7 @@ import kotlinx.serialization.json.put
  * The `signin` RPC takes one flat object and reads the *set* of keys in it as
  * the level to authenticate at: `{user, pass}` is root, adding `ns` makes it a
  * namespace-level user, adding `db` as well makes it a database-level one, and
- * `{ns, db, ac, …}` is a record access method. One key too many, one too few or
+ * `ac` names an access method at that level. One key too many, one too few or
  * one misspelled authenticates at a different level rather than naming the key,
  * and answers `There was a problem with authentication`, which is also what a
  * wrong password answers.
@@ -68,6 +68,37 @@ public sealed interface Credentials {
     }
 
     /**
+     * The holder of a bearer key, granted by `ACCESS … GRANT` on the access
+     * method named by [access] and defined by `DEFINE ACCESS … TYPE BEARER`.
+     *
+     * Leave out [namespace] and [database] for a method defined on root, and
+     * [database] for one defined on a namespace. They are part of the method's
+     * address, so naming one it does not have fails as a wrong key does.
+     *
+     * SurrealDB issues no refresh token for a bearer key, so the driver cannot
+     * renew the session. The key signs in again until its grant expires or is
+     * revoked: return it from [Surreal.Config.credentialProvider] with
+     * [Surreal.Config.autoAuthenticate] on.
+     *
+     * A method defined on a database needs SurrealDB 4.x. On 3.x the sign-in
+     * succeeds and the next request fails, because the server refuses the token
+     * it has just issued. 3.x also goes on accepting the token of a revoked
+     * grant, on root and on a namespace, until the token expires.
+     */
+    public data class BearerAccess(
+        public val access: String,
+        public val key: String,
+        public val namespace: Namespace? = null,
+        public val database: Database? = null,
+    ) : ForSignIn {
+        init {
+            require(database == null || namespace != null) {
+                "A bearer access method on a database needs the namespace the database is in."
+            }
+        }
+    }
+
+    /**
      * The parameters of a `signin` or `signup` call, sent exactly as given.
      *
      * This is the escape for an access method this version does not model. It
@@ -117,6 +148,15 @@ internal fun Credentials.ForSignIn.toParams(): JsonObject =
                 put("db", database.value)
                 put("ac", access)
                 vars.forEach { (name, value) -> put(name, value) }
+            }
+        }
+
+        is Credentials.BearerAccess -> {
+            buildJsonObject {
+                put("ac", access)
+                put("key", key)
+                namespace?.let { put("ns", it.value) }
+                database?.let { put("db", it.value) }
             }
         }
 

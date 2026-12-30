@@ -345,6 +345,28 @@ sealed interface com.surrealdb.kotlin.core.api/Credentials { // com.surrealdb.ko
 
     sealed interface ForSignUp : com.surrealdb.kotlin.core.api/Credentials.ForSignIn // com.surrealdb.kotlin.core.api/Credentials.ForSignUp|null[0]
 
+    final class BearerAccess : com.surrealdb.kotlin.core.api/Credentials.ForSignIn { // com.surrealdb.kotlin.core.api/Credentials.BearerAccess|null[0]
+        constructor <init>(kotlin/String, kotlin/String, com.surrealdb.kotlin.core.api/Namespace? = ..., com.surrealdb.kotlin.core.api/Database? = ...) // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.<init>|<init>(kotlin.String;kotlin.String;com.surrealdb.kotlin.core.api.Namespace?;com.surrealdb.kotlin.core.api.Database?){}[0]
+
+        final val access // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.access|{}access[0]
+            final fun <get-access>(): kotlin/String // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.access.<get-access>|<get-access>(){}[0]
+        final val database // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.database|{}database[0]
+            final fun <get-database>(): com.surrealdb.kotlin.core.api/Database? // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.database.<get-database>|<get-database>(){}[0]
+        final val key // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.key|{}key[0]
+            final fun <get-key>(): kotlin/String // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.key.<get-key>|<get-key>(){}[0]
+        final val namespace // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.namespace|{}namespace[0]
+            final fun <get-namespace>(): com.surrealdb.kotlin.core.api/Namespace? // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.namespace.<get-namespace>|<get-namespace>(){}[0]
+
+        final fun component1(): kotlin/String // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.component1|component1(){}[0]
+        final fun component2(): kotlin/String // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.component2|component2(){}[0]
+        final fun component3(): com.surrealdb.kotlin.core.api/Namespace? // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.component3|component3(){}[0]
+        final fun component4(): com.surrealdb.kotlin.core.api/Database? // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.component4|component4(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String = ..., com.surrealdb.kotlin.core.api/Namespace? = ..., com.surrealdb.kotlin.core.api/Database? = ...): com.surrealdb.kotlin.core.api/Credentials.BearerAccess // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.copy|copy(kotlin.String;kotlin.String;com.surrealdb.kotlin.core.api.Namespace?;com.surrealdb.kotlin.core.api.Database?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api/Credentials.BearerAccess.toString|toString(){}[0]
+    }
+
     final class DatabaseUser : com.surrealdb.kotlin.core.api/Credentials.ForSignIn { // com.surrealdb.kotlin.core.api/Credentials.DatabaseUser|null[0]
         constructor <init>(com.surrealdb.kotlin.core.api/Namespace, com.surrealdb.kotlin.core.api/Database, kotlin/String, kotlin/String) // com.surrealdb.kotlin.core.api/Credentials.DatabaseUser.<init>|<init>(com.surrealdb.kotlin.core.api.Namespace;com.surrealdb.kotlin.core.api.Database;kotlin.String;kotlin.String){}[0]
 
