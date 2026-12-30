@@ -1,10 +1,15 @@
 package com.surrealdb.kotlin.core.runtime
 
+import com.surrealdb.kotlin.core.api.Surreal
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 @OptIn(ExperimentalUuidApi::class)
 internal fun randomId(): String = Uuid.random().toString()
+
+internal val Surreal.Config.requestLimitMillis: Long? get() = requestTimeoutMillis.takeIf { it > 0 }
+
+internal val Surreal.Config.connectLimitMillis: Long get() = requestLimitMillis ?: 30_000
 
 internal fun isWsUrl(url: String): Boolean = url.startsWith("ws://") || url.startsWith("wss://")
 

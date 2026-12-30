@@ -72,7 +72,13 @@ public class Surreal private constructor(
         val autoAuthenticate: Boolean = false,
         val credentialProvider: (suspend () -> Credentials?)? = null,
         val httpClientFactory: ((Config) -> HttpClient)? = null,
-        val requestTimeoutMillis: Long = 30_000,
+        /**
+         * How long a request may take before it fails, the wait for a connection
+         * included. 0, the default, is no limit, so a long query is not cut off.
+         * Connecting gives up after this long as well, or after 30 seconds when it
+         * is 0.
+         */
+        val requestTimeoutMillis: Long = 0,
         /**
          * How a dropped WebSocket is opened again. A request still waiting for its
          * answer is sent again on the new socket, after its session's token,
