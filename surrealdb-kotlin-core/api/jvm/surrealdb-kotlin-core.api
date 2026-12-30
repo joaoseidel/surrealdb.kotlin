@@ -250,6 +250,7 @@ public final class com/surrealdb/kotlin/core/api/Session : com/surrealdb/kotlin/
 	public final fun live (Ljava/lang/String;Lcom/surrealdb/kotlin/core/api/live/LiveMode;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun live$default (Lcom/surrealdb/kotlin/core/api/Session;Lcom/surrealdb/kotlin/core/api/data/LiveQueryTarget;Lcom/surrealdb/kotlin/core/api/live/LiveMode;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun live$default (Lcom/surrealdb/kotlin/core/api/Session;Ljava/lang/String;Lcom/surrealdb/kotlin/core/api/live/LiveMode;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun liveEvents (Lcom/surrealdb/kotlin/core/api/query/BoundQuery;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
 	public final fun liveEvents (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lkotlinx/coroutines/flow/Flow;
 	public final fun namespace (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun ping (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;

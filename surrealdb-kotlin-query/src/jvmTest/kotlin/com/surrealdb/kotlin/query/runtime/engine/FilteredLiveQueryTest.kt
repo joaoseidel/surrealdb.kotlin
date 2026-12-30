@@ -2,6 +2,7 @@ package com.surrealdb.kotlin.query.runtime.engine
 
 import com.surrealdb.kotlin.core.api.data.Row
 import com.surrealdb.kotlin.core.api.live.LiveQueryEvent
+import com.surrealdb.kotlin.core.api.query.BoundQuery
 import com.surrealdb.kotlin.query.api.data.Table
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldContainExactly
@@ -69,6 +70,27 @@ class FilteredLiveQueryTest :
                         awaiting { events.size == 1 }
                         events.single().shouldBeInstanceOf<LiveQueryEvent.Created<Row>>().value[Users.age] shouldBe 21
 
+                        collector.cancelAndJoin()
+                    }
+                }
+
+                should("send the bindings of a statement of its own, again after reconnecting") {
+                    withServer { server, client, db ->
+                        val statement =
+                            BoundQuery()
+                                .appendLiteral("LIVE SELECT *, (age >= ")
+                                .bind(JsonPrimitive(18))
+                                .appendLiteral(") AS adult FROM user")
+                        val collector: Job = launch { db.liveEvents(statement) { it }.collect { } }
+                        awaiting { client.activeLiveQueries.value.isNotEmpty() }
+
+                        server.dropConnection()
+                        awaiting { server.issued.size == 2 }
+
+                        server.issued.forEach {
+                            it.target shouldBe "LIVE SELECT *, (age >= \$_0) AS adult FROM user"
+                            it.bindings shouldBe mapOf("_0" to JsonPrimitive(18))
+                        }
                         collector.cancelAndJoin()
                     }
                 }
