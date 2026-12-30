@@ -151,6 +151,8 @@ internal class ConnectionController(
     private suspend fun versionFor(feature: Feature): ServerVersion? =
         if (feature.dependsOnVersion) engine.serverVersion() else null
 
+    suspend fun health(): Boolean = engine.health()
+
     suspend fun ping(sessionId: String): Unit = engine.ping(snapshot(sessionId))
 
     suspend fun version(): String = engine.version()
