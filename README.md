@@ -114,6 +114,7 @@ The URL decides. Use WebSocket unless you only need short, independent requests.
 | Queries, authentication, session variables | Yes | Yes |
 | Live queries | Yes | No |
 | Transactions | Yes | No |
+| Listing the server's sessions | Yes | No |
 | Export and import | No | Yes |
 
 An unsupported call throws `SurrealFeatureNotSupportedException` before it is sent. `client.features` lists what the driver can do over this
@@ -340,6 +341,25 @@ db.signin(Credentials.BearerAccess("service", key, Namespace("main")))
 
 A bearer key comes without a refresh token, but it signs in again until its grant expires or is revoked. Set `autoAuthenticate` and return the key
 from `credentialProvider` in `Surreal.Config`, and the driver does that when the token expires.
+
+### Use several sessions
+
+Each `Session` has its own user, namespace, database and variables, and they all share the client's connection. `forkSession()` starts one as a copy
+of another instead of signed out:
+
+```kotlin
+val report = db.forkSession()
+report.use(Database("reports"))
+
+client.sessions()            // the ids of db and any other session the server knows
+client.closeSession(report)
+```
+
+A session and its fork change independently after that, except that a token renewal reaches both. Live queries and transactions stay with the session
+that started them.
+
+Over WebSocket the server keeps a session from its first request until you close it, and the driver brings it back after a reconnect. SurrealDB holds
+255 per connection by default, so close the ones you no longer need.
 
 ### Export and import
 
