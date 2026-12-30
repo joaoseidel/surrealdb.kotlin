@@ -112,6 +112,7 @@ The URL decides. Use WebSocket unless you only need short, independent requests.
 | | `ws://`, `wss://` | `http://`, `https://` |
 | --- | :---: | :---: |
 | Queries, authentication, session variables | Yes | Yes |
+| PostgreSQL and MySQL statements | Yes | Yes |
 | Live queries | Yes | No |
 | Transactions | Yes | No |
 | Listing the server's sessions | Yes | No |
@@ -317,6 +318,43 @@ val rows = db.query(surqlTemplate { "SELECT * FROM person WHERE age >= ${bind(mi
 > [!WARNING]
 > Wrap every value in `bind(...)`, and never put quotes around it. A value interpolated without `bind` becomes part of the query text, which is how
 > SurrealQL injection happens.
+
+### Run PostgreSQL or MySQL
+
+SurrealDB 4.0.0 or later also takes both SQL dialects. `$1` in PostgreSQL and `?` in MySQL take the values that follow the text, in order:
+
+```kotlin
+val adults = db.pgsql("SELECT name, age FROM person WHERE age > $1", 18).rows()
+val names = adults.map { it["name"] }
+
+val inserted = db.mysql("INSERT INTO person (id, name, age) VALUES (?, ?, ?)", "eve", "Eve", 30).orThrow()
+```
+
+A statement that fails does not throw by itself. It is an entry in `statements`, with its SQLSTATE. `rows()` and `orThrow()` throw it as a
+`SurrealSqlException`. Call one of them for every write, above all inside a transaction, which commits unless something throws:
+
+```kotlin
+db.transaction {
+    pgsql("UPDATE person SET age = age + 1 WHERE name = $1", "Ada").orThrow()
+    pgsql("DELETE FROM person WHERE name = $1", "Eve").orThrow()
+}
+```
+
+> [!WARNING]
+> `BEGIN; INSERT ...; COMMIT` in one text is not a transaction, and the insert stays even when a later statement fails. Use `db.transaction`.
+
+### Trace a query
+
+On SurrealDB 4.0.0 or later, `queryTraced` also reports the edges, references and record links each statement went through:
+
+```kotlin
+val (posts) = db.queryTraced(surql("SELECT ->wrote->post AS posts FROM person:ada"))
+
+posts.rows
+posts.trace.relations.forEach { println("${it.from} -> ${it.edge} -> ${it.to}") }
+```
+
+A query built with the typed builders goes in through its `compile()`.
 
 ### Authenticate
 

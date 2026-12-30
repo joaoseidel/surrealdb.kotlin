@@ -16,6 +16,13 @@
   request and before it is sent. Over WebSocket it is a `ConnectionEvent.Error` on connect as well. A pre-release or nightly
   build counts as the release it leads to, and a server that refuses to name its version is let through. The driver asks for
   the version once per WebSocket and before the first HTTP request. `versionCheck = false` in `Surreal.Config` turns it off.
+- `Session.pgsql` and `Session.mysql` run PostgreSQL and MySQL text on SurrealDB 4.0.0 or later, over both transports, and
+  inside a `transaction`. Parameters are positional. The answer is a `SqlResult` with each statement's columns, command tag,
+  rows or `SqlError`, and the transaction status. A failed statement does not throw until `rows()` or `orThrow()`, which throw
+  `SurrealSqlException` with the SQLSTATE. If the connection drops after a SQL `BEGIN`, the next call throws, because the rest
+  of the work would commit statement by statement.
+- `queryTraced` answers one `TracedStatement` per statement, with the relations, references and links it walked, on SurrealDB
+  4.0.0 or later.
 - `transaction` and `beginTransaction` take `readOnly` and `isolation`, on SurrealDB 4.0.0 or later over WebSocket. An older
   server throws `SurrealFeatureNotSupportedException` before anything is sent, because 3.x ignores the options and would let a
   read-only transaction write. One that hides its version has the transaction cancelled. `IsolationLevel.Serializable` works on
@@ -23,8 +30,8 @@
   `TransactionOptions`.
 - `Surreal.supports(feature)` answers for the transport and the server's version together, where `features` knows only the
   transport. A call the server is too old for throws `SurrealFeatureNotSupportedException` before it is sent. `Feature` gains
-  `QueryStreaming`, `SqlDialects` and `QueryTrace`, which the driver does not implement yet, and HTTP now lists
-  `RefreshTokens`, since it already renewed tokens.
+  `QueryStreaming`, which the driver does not implement yet, `SqlDialects` and `QueryTrace`. HTTP now lists `RefreshTokens`,
+  since it already renewed tokens.
 - `Surreal.health()` asks `GET /health` on either transport. It answers false when the server says it cannot serve, and throws
   when the server cannot be reached or denies the route.
 - `Session.version()` no longer sends the session's token. SurrealDB answers a stale one with a 401 instead of its version.
