@@ -32,6 +32,7 @@
   `Session.id` is new to match them with.
 - Every session is restored as soon as a dropped WebSocket is open again. One without live queries used to wait for its next
   request.
+- A session that signs out while its token is being renewed stays signed out. The renewal could sign its server session back in.
 - `closeSession` no longer leaves a session on the server when it runs while that session is making its first request.
 - Session variables stay in the driver and travel with each query, over WebSocket as over HTTP. `let` and `unset` send
   nothing, so a reserved name such as `auth` now fails at the next query. A live query keeps the variables it started with.

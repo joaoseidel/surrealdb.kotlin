@@ -226,9 +226,35 @@ internal class ConnectionController(
         return engine.refresh(tokens, withoutToken(sessionId))
     }
 
-    suspend fun invalidate(sessionId: String): JsonElement = engine.invalidate(withoutToken(sessionId))
+    suspend fun invalidate(sessionId: String): JsonElement =
+        signOut(sessionId, { engine.invalidate(withoutToken(sessionId)) })
 
-    suspend fun reset(sessionId: String): JsonElement = engine.reset(withoutToken(sessionId))
+    suspend fun reset(sessionId: String): JsonElement =
+        signOut(sessionId, { engine.reset(withoutToken(sessionId)) }) {
+            namespace = null
+            database = null
+            variables.clear()
+        }
+
+    private suspend fun signOut(
+        sessionId: String,
+        send: suspend () -> JsonElement,
+        clear: MutableSessionState.() -> Unit = {},
+    ): JsonElement {
+        var before: String? = null
+        update(sessionId) { before = refreshToken }
+        val result = send()
+        var renewedMeanwhile = false
+        update(sessionId) {
+            renewedMeanwhile = refreshToken != before
+            accessToken = null
+            refreshToken = null
+            renewalJob?.cancel()
+            renewalJob = null
+            clear()
+        }
+        return if (renewedMeanwhile) send() else result
+    }
 
     suspend fun query(
         sessionId: String,
@@ -361,17 +387,19 @@ internal class ConnectionController(
                 put("access", access)
                 put("refresh", refresh)
             }
-        val renewed =
-            withTimeout(config.connectLimitMillis) { refresh(sessionId, pair) }.asAuthTokensOrNull()
-                ?: throw SurrealProtocolException("refresh did not return a token")
-        val signedOutMeanwhile =
+        try {
+            val renewed =
+                withTimeout(config.connectLimitMillis) { refresh(sessionId, pair) }.asAuthTokensOrNull()
+                    ?: throw SurrealProtocolException("refresh did not return a token")
             sessionsMutex.withLock {
                 sessions.filterValues { it.refreshToken == refresh }.forEach { (id, holder) ->
                     holder.hold(id, renewed)
                 }
-                sessions[sessionId]?.accessToken == null && sessionId in sessions
             }
-        if (signedOutMeanwhile) invalidate(sessionId)
+        } finally {
+            val signedOutMeanwhile = snapshotOrNull(sessionId)?.let { it.token == null } ?: false
+            if (signedOutMeanwhile) engine.invalidate(withoutToken(sessionId))
+        }
     }
 
     private val shutdown =

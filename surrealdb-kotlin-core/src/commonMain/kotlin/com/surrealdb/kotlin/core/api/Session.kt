@@ -212,12 +212,6 @@ public class Session internal constructor(
      */
     public suspend fun invalidate(): JsonElement {
         val result = withAutoAuthRetry { controller.invalidate(sessionId) }
-        controller.update(sessionId) {
-            accessToken = null
-            refreshToken = null
-            renewalJob?.cancel()
-            renewalJob = null
-        }
         controller.failLiveQueries(sessionId, "The session signed out, which ends its live queries")
         return result
     }
@@ -228,15 +222,6 @@ public class Session internal constructor(
      */
     public suspend fun reset(): JsonElement {
         val result = withAutoAuthRetry { controller.reset(sessionId) }
-        controller.update(sessionId) {
-            accessToken = null
-            refreshToken = null
-            namespace = null
-            database = null
-            variables.clear()
-            renewalJob?.cancel()
-            renewalJob = null
-        }
         controller.failLiveQueries(sessionId, "The session was reset, which ends its live queries")
         return result
     }
