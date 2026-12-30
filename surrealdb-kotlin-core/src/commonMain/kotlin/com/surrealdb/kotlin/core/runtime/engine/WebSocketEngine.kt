@@ -104,6 +104,7 @@ internal class WebSocketEngine(
     private class ServerSession {
         val mutex = Mutex()
         var attached = false
+        var closed = false
         var token: String? = null
         var namespace: String? = null
         var database: String? = null
@@ -453,6 +454,7 @@ internal class WebSocketEngine(
 
         val server = connection.session(session.id)
         server.mutex.withLock {
+            check(!server.closed) { "Unknown session ${session.id}" }
             if (!server.attached) {
                 try {
                     send(newRequest("attach", emptyList()))
@@ -482,9 +484,12 @@ internal class WebSocketEngine(
     override suspend fun closeSession(sessionId: String) {
         failLiveQueries(sessionId, SurrealLiveQueryException("The session this live query belongs to was closed"))
         val connection = (state.value as? State.Open)?.connection ?: return
-        if (connection.removeSession(sessionId)?.attached != true) return
+        val server = connection.removeSession(sessionId) ?: return
         try {
-            withinRequestTimeout { connection.call(newRequest("detach", emptyList()).copy(session = sessionId)) }
+            withinRequestTimeout {
+                server.mutex.withLock { server.closed = true }
+                connection.call(newRequest("detach", emptyList()).copy(session = sessionId))
+            }
         } catch (_: ConnectionLost) {
             return
         }
