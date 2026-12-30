@@ -30,6 +30,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.serializer
+import kotlin.uuid.Uuid
 
 /**
  * A namespace, database, auth token and set of variables on a [Surreal]
@@ -47,6 +48,9 @@ public class Session internal constructor(
     internal val sessionId: String,
 ) : QueryContext {
     private val authMutex = Mutex()
+
+    /** What the server calls this session over WebSocket, as listed by [Surreal.sessions]. */
+    public val id: Uuid get() = Uuid.parse(sessionId)
 
     /** Current namespace for this session, or null if none has been selected. */
     public suspend fun namespace(): String? = controller.snapshot(sessionId).namespace

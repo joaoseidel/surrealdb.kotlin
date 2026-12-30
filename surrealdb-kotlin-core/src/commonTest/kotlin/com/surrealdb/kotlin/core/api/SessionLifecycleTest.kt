@@ -1,6 +1,9 @@
 package com.surrealdb.kotlin.core.api
 
+import com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
@@ -41,7 +44,7 @@ class SessionLifecycleTest :
                     runTest {
                         val client = tokenRespondingClient()
 
-                        val ids = List(3) { client.session().sessionId }
+                        val ids = List(3) { client.session().id }
 
                         ids.toSet().size shouldBe 3
                     }
@@ -58,6 +61,20 @@ class SessionLifecycleTest :
 
                         first.accessToken().shouldNotBeNull()
                         second.accessToken().shouldBeNull()
+                    }
+                }
+            }
+
+            context("Surreal.sessions over HTTP") {
+                should("name the transport it needs, before anything is sent") {
+                    runTest {
+                        val server = VersionedServer(named("4.1.5"))
+
+                        shouldThrow<SurrealFeatureNotSupportedException> { Surreal(server.config()).sessions() }
+                            .message shouldBe
+                            "Sessions needs a ws:// or wss:// connection; this client is on http://localhost:8000"
+
+                        server.methods.shouldBeEmpty()
                     }
                 }
             }

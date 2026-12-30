@@ -45,6 +45,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -54,7 +55,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
+import kotlin.uuid.Uuid
 
 internal class WebSocketEngine(
     config: Surreal.Config,
@@ -132,6 +135,8 @@ internal class WebSocketEngine(
 
         suspend fun askVersion(): String = readVersion(call(versionRequest()))
 
+        var restoring: List<Job> = emptyList()
+
         private val sessionsMutex = Mutex()
         private val sessions = mutableMapOf<String, ServerSession>()
 
@@ -188,6 +193,17 @@ internal class WebSocketEngine(
 
     override suspend fun serverVersion(): ServerVersion? =
         withinRequestTimeout { resending { it.versionCheck.version() } }
+
+    override suspend fun sessions(): Set<Uuid> {
+        val response =
+            withinRequestTimeout {
+                resending { connection ->
+                    connection.restoring.joinAll()
+                    connection.call(newRequest("sessions", emptyList()))
+                }
+            }
+        return unwrap(response).jsonArray.map { Uuid.parse(it.jsonPrimitive.content) }.toSet()
+    }
 
     override suspend fun dispatch(
         request: RpcRequest,
@@ -303,7 +319,7 @@ internal class WebSocketEngine(
         val connection = Connection(socket)
         val lost = live.reissuable()
         publishEvent(ConnectionEvent.Connected)
-        attachedSessions.value.forEach { scope.launch { restoreSession(connection, it) } }
+        connection.restoring = attachedSessions.value.map { scope.launch { restoreSession(connection, it) } }
         moveUnlessClosed(State.Open(connection))
         reconnect.reset()
 

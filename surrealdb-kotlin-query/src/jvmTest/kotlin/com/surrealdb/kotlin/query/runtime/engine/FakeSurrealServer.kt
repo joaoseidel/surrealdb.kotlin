@@ -78,6 +78,8 @@ internal class FakeSurrealServer(
     /** One entry per accepted websocket, so a test can wait for the reconnect. */
     val connections: Channel<Unit> = Channel(Channel.UNLIMITED)
 
+    private val attached = CopyOnWriteArrayList<String>()
+
     private val announcements = ConcurrentLinkedQueue<String>()
 
     @Volatile
@@ -102,13 +104,15 @@ internal class FakeSurrealServer(
             routing {
                 webSocket("/rpc") {
                     socket = this
+                    attached.clear()
                     connections.trySend(Unit)
                     for (frame in incoming) {
                         if (frame is Frame.Text) {
+                            val unanswered = unansweredMethod
                             val response = reply(frame.readText())
                             if (received.last().method() == "attach") attachGate?.await()
                             announce()
-                            if (received.last().method() != unansweredMethod) send(Frame.Text(response))
+                            if (received.last().method() != unanswered) send(Frame.Text(response))
                         }
                     }
                 }
@@ -236,6 +240,11 @@ internal class FakeSurrealServer(
                 ?.content
                 .orEmpty()
 
+        when (method) {
+            "attach" -> attached += request.session()
+            "detach" -> attached -= request.session()
+        }
+
         val refused = method == invalidAuthOnceMethod
         if (refused) invalidAuthOnceMethod = null
 
@@ -245,6 +254,7 @@ internal class FakeSurrealServer(
                 method == "live" -> startLiveQuery(method, firstParam)
                 method == "query" -> runStatement(firstParam, params.getOrNull(1) as? JsonObject)
                 method == "begin" -> Outcome.Ok(JsonPrimitive("txn-${ids.incrementAndGet()}"))
+                method == "sessions" -> Outcome.Ok(JsonArray(attached.map(::JsonPrimitive)))
                 method == "version" -> Outcome.Ok(JsonPrimitive(version))
                 method == "use" -> Outcome.Ok(selectedPair(params))
                 else -> Outcome.Ok(JsonNull)
@@ -332,6 +342,8 @@ private val INVALID_AUTH =
     )
 
 internal fun JsonObject.method(): String = this["method"]?.jsonPrimitive?.content.orEmpty()
+
+internal fun JsonObject.session(): String = this["session"]?.jsonPrimitive?.content.orEmpty()
 
 internal const val PATIENCE_MILLIS = 10_000L
 
