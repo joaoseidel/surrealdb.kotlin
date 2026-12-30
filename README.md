@@ -316,6 +316,16 @@ and database the token was issued for.
 The driver renews a token before it expires if the access method issues refresh tokens. A failed renewal shows up in `client.connectionEvents` as
 `ConnectionEvent.Error`.
 
+A key from `ACCESS ... GRANT` signs in through its bearer access method. Name the namespace and the database the method is defined on, or neither for
+a method on root:
+
+```kotlin
+db.signin(Credentials.BearerAccess("service", key, Namespace("main")))
+```
+
+A bearer key comes without a refresh token, but it signs in again until its grant expires or is revoked. Set `autoAuthenticate` and return the key
+from `credentialProvider` in `Surreal.Config`, and the driver does that when the token expires.
+
 ### Export and import
 
 Over HTTP, a session can dump its database as SurrealQL and load it into another:
@@ -360,6 +370,8 @@ Requests have no time limit by default. Set `requestTimeoutMillis` in `Surreal.C
 
 - `Duration` and `Decimal` values are unsupported, because JSON cannot carry either without changing its type.
 - After a reconnect, the driver sends unanswered requests again. If the server had already run one, a write can happen twice.
+- On SurrealDB 3.x a bearer key granted on a database signs in, and then the server refuses the token it issued. On 4.x it works. 3.x also accepts
+  the token of a revoked grant until it expires.
 - SurrealDB 2.x and the embedded engines are unsupported.
 - The API is `suspend` functions only. Java callers need their own adapter.
 

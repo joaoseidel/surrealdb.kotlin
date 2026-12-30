@@ -21,6 +21,8 @@
   SurrealDB ends it then without a notification, and the collector used to wait forever.
 - Tokens are renewed with the `refresh` RPC. The driver sent the refresh token to `signin`, which SurrealDB refuses, and hid
   the failure, so a session expired. A renewal that fails is now a `ConnectionEvent.Error`.
+- `Credentials.BearerAccess` signs in with a key from `ACCESS … GRANT`, on root, a namespace or a database. It took
+  `Credentials.Raw` before. A method on a database needs SurrealDB 4.x, because 3.x refuses the token it has just issued.
 - `signin`, `signup`, `authenticate`, `invalidate` and `reset` no longer send the session's token, so an expired one can be
   replaced. Over HTTP a 401 or 403 is a `SurrealAuthenticationException`, and `autoAuthenticate` reacts to it.
 - A request whose connection dropped is sent again only after its session has its token, namespace and database back. It
