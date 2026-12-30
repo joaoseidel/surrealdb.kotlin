@@ -26,6 +26,13 @@
 - Over WebSocket each `Session` has its own session on the server. All of them used to share one, which the driver switched
   between requests while SurrealDB ran those requests concurrently, so a query could be answered as another session's user.
   `closeSession` ends the server session and fails its live queries.
+- `Session.forkSession()` opens a session with the same token, namespace, database and variables, on either transport. A token
+  renewal reaches every session that holds the same refresh token, since SurrealDB takes one only once.
+- `Surreal.sessions()` answers with the ids of the sessions the server holds for this connection, over WebSocket, and
+  `Session.id` is new to match them with.
+- Every session is restored as soon as a dropped WebSocket is open again. One without live queries used to wait for its next
+  request.
+- `closeSession` no longer leaves a session on the server when it runs while that session is making its first request.
 - Session variables stay in the driver and travel with each query, over WebSocket as over HTTP. `let` and `unset` send
   nothing, so a reserved name such as `auth` now fails at the next query. A live query keeps the variables it started with.
 - A live query fails with `SurrealLiveQueryException` when its session signs out, resets or signs in as another user.
