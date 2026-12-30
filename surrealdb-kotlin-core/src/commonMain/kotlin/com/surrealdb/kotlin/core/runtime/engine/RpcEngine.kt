@@ -3,6 +3,7 @@ package com.surrealdb.kotlin.core.runtime.engine
 import com.surrealdb.kotlin.core.api.ConnectionEvent
 import com.surrealdb.kotlin.core.api.Surreal
 import com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException
+import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
 import com.surrealdb.kotlin.core.api.error.SurrealProtocolException
 import com.surrealdb.kotlin.core.api.live.LiveNotification
 import com.surrealdb.kotlin.core.api.live.LiveQueryFailure
@@ -64,6 +65,11 @@ internal abstract class RpcEngine(
     ): Unit = Unit
 
     override suspend fun closeSession(sessionId: String): Unit = Unit
+
+    override suspend fun failLiveQueries(
+        sessionId: String,
+        cause: SurrealLiveQueryException,
+    ): Unit = Unit
 
     final override fun publishEvent(event: ConnectionEvent) {
         _events.tryEmit(event)

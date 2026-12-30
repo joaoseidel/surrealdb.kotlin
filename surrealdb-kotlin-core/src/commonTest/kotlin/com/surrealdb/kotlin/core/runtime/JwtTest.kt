@@ -119,6 +119,24 @@ class JwtTest :
                 }
             }
 
+            context("isSameUser") {
+                val ada = """{"ID":"user:ada","AC":"account","NS":"n","DB":"d","exp":1}"""
+
+                should("see one user in two tokens that differ only in when they were issued") {
+                    isSameUser(jwt(ada), jwt(ada.replace("\"exp\":1", "\"exp\":2,\"iat\":1"))) shouldBe true
+                }
+
+                should("tell apart another record, and the same record signed in elsewhere") {
+                    listOf("user:ada" to "user:bob", "account" to "staff", "\"n\"" to "\"m\"", "\"d\"" to "\"e\"")
+                        .forEach { (from, to) -> isSameUser(jwt(ada), jwt(ada.replace(from, to))) shouldBe false }
+                }
+
+                should("take two tokens it cannot read for two users, unless they are the same text") {
+                    isSameUser("opaque", "opaque") shouldBe true
+                    isSameUser("opaque", "other") shouldBe false
+                }
+            }
+
             context("renewalDelayMillis") {
                 should("wait until the lead time before the token expires") {
                     renewalDelayMillis(remainingMillis = 600_000, leadMillis = 60_000) shouldBe 540_000
