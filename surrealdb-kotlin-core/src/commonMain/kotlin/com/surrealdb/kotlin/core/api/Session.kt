@@ -62,12 +62,15 @@ public class Session internal constructor(
      * false: a transport, authentication or RPC failure throws instead.
      */
     public suspend fun ping(): Boolean {
-        withAutoAuthRetry { controller.health(sessionId) }
+        withAutoAuthRetry { controller.ping(sessionId) }
         return true
     }
 
-    /** The server's build string, `surrealdb-3.2.4+…`. Needs no token, namespace or database. */
-    public suspend fun version(): String = withAutoAuthRetry { controller.version(sessionId) }
+    /**
+     * The server's build string, `surrealdb-3.2.4+…`. Sends no token, namespace or
+     * database, and answers for a server the driver does not support too.
+     */
+    public suspend fun version(): String = controller.version()
 
     /** A name that is not there is not an error. See [Namespace]. */
     public suspend fun use(

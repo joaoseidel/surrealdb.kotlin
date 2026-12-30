@@ -25,6 +25,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -38,8 +39,13 @@ internal class HttpEngine(
     config: Surreal.Config,
     httpClient: HttpClient,
     codec: Codec,
+    scope: CoroutineScope,
 ) : RpcEngine(config, httpClient, codec) {
     override val features: Set<Feature> = setOf(Feature.ExportImport)
+
+    private val versionCheck = ServerVersionCheck(config, scope, ::version)
+
+    override suspend fun version(): String = readVersion(post(versionRequest()))
 
     @Volatile
     private var started = false
@@ -54,6 +60,18 @@ internal class HttpEngine(
         request: RpcRequest,
         session: SessionSnapshot,
     ): RpcResponse {
+        refuseUnsupportedServer()
+        return post(request) { sessionHeaders(session) }
+    }
+
+    private suspend fun refuseUnsupportedServer() {
+        if (config.versionCheck) versionCheck.version()
+    }
+
+    private suspend fun post(
+        request: RpcRequest,
+        configure: HttpRequestBuilder.() -> Unit = {},
+    ): RpcResponse {
         val endpoint = normalizeRpcEndpoint(config.url)
         val payload = codec.encodeHttpPayload(request)
         val contentType = codec.contentTypeHeader()
@@ -64,7 +82,7 @@ internal class HttpEngine(
                     append(HttpHeaders.ContentType, contentType)
                     append(HttpHeaders.Accept, contentType)
                 }
-                sessionHeaders(session)
+                configure()
                 setBody(payload)
             }
 
@@ -72,6 +90,7 @@ internal class HttpEngine(
     }
 
     override suspend fun exportSurql(session: SessionSnapshot): String {
+        refuseUnsupportedServer()
         val response =
             httpClient.get("${httpBaseUrl(config.url)}/export") {
                 sessionHeaders(session)
@@ -83,6 +102,7 @@ internal class HttpEngine(
         surql: String,
         session: SessionSnapshot,
     ) {
+        refuseUnsupportedServer()
         val response =
             httpClient.post("${httpBaseUrl(config.url)}/import") {
                 headers {

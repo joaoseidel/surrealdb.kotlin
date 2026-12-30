@@ -1,6 +1,7 @@
 package com.surrealdb.kotlin.core.api
 
 import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
+import com.surrealdb.kotlin.core.api.error.SurrealUnsupportedVersionException
 import com.surrealdb.kotlin.core.runtime.ConnectionController
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.SharedFlow
@@ -98,5 +99,13 @@ public class Surreal private constructor(
          * Default is true to mirror surrealdb.js behavior.
          */
         val autoConnect: Boolean = true,
+        /**
+         * Refuse a server outside SurrealDB 3.0.0 to below 5.0.0 with a
+         * [SurrealUnsupportedVersionException]. A pre-release or nightly build counts
+         * as the release it leads to. The version is asked for when a WebSocket opens
+         * and before the first HTTP request. A server that refuses to name its version
+         * is let through.
+         */
+        val versionCheck: Boolean = true,
     )
 }

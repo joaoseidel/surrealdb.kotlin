@@ -83,6 +83,9 @@ internal class FakeSurrealServer(
     private var socket: DefaultWebSocketSession? = null
 
     @Volatile
+    var version: String = "surrealdb-4.1.5"
+
+    @Volatile
     var unansweredMethod: String? = null
 
     @Volatile
@@ -236,6 +239,7 @@ internal class FakeSurrealServer(
                 method == "live" -> startLiveQuery(method, firstParam)
                 method == "query" -> runStatement(firstParam, params.getOrNull(1) as? JsonObject)
                 method == "begin" -> Outcome.Ok(JsonPrimitive("txn-${ids.incrementAndGet()}"))
+                method == "version" -> Outcome.Ok(JsonPrimitive(version))
                 method == "use" -> Outcome.Ok(selectedPair(params))
                 else -> Outcome.Ok(JsonNull)
             }
@@ -335,6 +339,7 @@ internal fun clientFor(
     server: FakeSurrealServer,
     reconnects: Boolean = true,
     credentialProvider: (suspend () -> Credentials?)? = null,
+    versionCheck: Boolean = true,
 ) = Surreal(
     Surreal.Config(
         url = "ws://127.0.0.1:${server.port}",
@@ -342,6 +347,7 @@ internal fun clientFor(
         requestTimeoutMillis = PATIENCE_MILLIS,
         autoAuthenticate = credentialProvider != null,
         credentialProvider = credentialProvider,
+        versionCheck = versionCheck,
     ),
 )
 

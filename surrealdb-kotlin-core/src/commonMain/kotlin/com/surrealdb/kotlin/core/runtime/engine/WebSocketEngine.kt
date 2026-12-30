@@ -7,6 +7,7 @@ import com.surrealdb.kotlin.core.api.error.SurrealAlreadyExistsException
 import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
 import com.surrealdb.kotlin.core.api.error.SurrealProtocolException
 import com.surrealdb.kotlin.core.api.error.SurrealTransportException
+import com.surrealdb.kotlin.core.api.error.SurrealUnsupportedVersionException
 import com.surrealdb.kotlin.core.api.live.LiveNotification
 import com.surrealdb.kotlin.core.api.live.LiveQueryFailure
 import com.surrealdb.kotlin.core.api.live.LiveQuerySubscription
@@ -119,10 +120,13 @@ internal class WebSocketEngine(
 
     private class ConnectionLost : Exception("The socket closed before the request was answered")
 
-    private class Connection(
+    private inner class Connection(
         private val socket: DefaultClientWebSocketSession,
-        private val codec: Codec,
     ) {
+        val versionCheck = ServerVersionCheck(config, scope, ::askVersion)
+
+        suspend fun askVersion(): String = readVersion(call(versionRequest()))
+
         private val sessionsMutex = Mutex()
         private val sessions = mutableMapOf<String, ServerSession>()
 
@@ -174,6 +178,8 @@ internal class WebSocketEngine(
             }
         }
     }
+
+    override suspend fun version(): String = withinRequestTimeout { resending { it.askVersion() } }
 
     override suspend fun dispatch(
         request: RpcRequest,
@@ -286,7 +292,7 @@ internal class WebSocketEngine(
         // previous one cannot issue a second copy of a live query.
         reissueJob?.cancelAndJoin()
 
-        val connection = Connection(socket, codec)
+        val connection = Connection(socket)
         val lost = live.reissuable()
         publishEvent(ConnectionEvent.Connected)
         moveUnlessClosed(State.Open(connection))
@@ -295,6 +301,7 @@ internal class WebSocketEngine(
         // Launched rather than awaited: re-issuing sends RPCs whose replies only
         // arrive once this coroutine is inside readLoop.
         reissueJob = scope.launch { reissueLiveQueries(connection, lost) }
+        scope.launch { reportUnsupportedServer(connection) }
 
         try {
             readLoop(socket, connection)
@@ -302,6 +309,11 @@ internal class WebSocketEngine(
             moveUnlessClosed(State.Connecting)
             withContext(NonCancellable) { connection.lose() }
         }
+    }
+
+    private suspend fun reportUnsupportedServer(connection: Connection) {
+        val failure = runCatching { connection.versionCheck.version() }.exceptionOrNull()
+        if (failure is SurrealUnsupportedVersionException) publishEvent(ConnectionEvent.Error(failure))
     }
 
     private fun moveUnlessClosed(next: State): State = state.getAndUpdate { if (it is State.Closed) it else next }
@@ -432,6 +444,8 @@ internal class WebSocketEngine(
         session: SessionSnapshot,
     ): ServerSession {
         suspend fun send(request: RpcRequest) = unwrap(connection.call(request.copy(session = session.id)))
+
+        connection.versionCheck.version()
 
         val server = connection.session(session.id)
         server.mutex.withLock {

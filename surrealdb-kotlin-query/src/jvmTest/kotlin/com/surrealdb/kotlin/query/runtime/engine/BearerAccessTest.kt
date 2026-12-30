@@ -47,7 +47,8 @@ class BearerAccessTest :
 
                         db.ping()
 
-                        server.received.map { it.method() } shouldBe listOf("attach", "ping", "signin", "ping")
+                        server.received.map { it.method() } shouldBe
+                            listOf("version", "attach", "ping", "signin", "ping")
                         server.signins() shouldBe
                             listOf(signinParams("ac" to "service", "key" to KEY, "ns" to "app"))
                     }

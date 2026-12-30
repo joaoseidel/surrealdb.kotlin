@@ -1,0 +1,27 @@
+package com.surrealdb.kotlin.query.api
+
+import com.surrealdb.kotlin.core.api.Surreal
+import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.collections.shouldBeIn
+import io.kotest.matchers.string.shouldStartWith
+import kotlinx.coroutines.runBlocking
+
+class VersionCheckIntegrationTest :
+    ShouldSpec(
+        {
+            defaultTestConfig = integrationTestConfig
+
+            context("against a live server") {
+                should("name a supported version without a sign-in") {
+                    runBlocking {
+                        Surreal(Surreal.Config(url = integrationEndpoint())).use { client ->
+                            val db = client.session()
+
+                            db.version() shouldStartWith "surrealdb-"
+                            db.serverMajor() shouldBeIn listOf(3, 4)
+                        }
+                    }
+                }
+            }
+        },
+    )

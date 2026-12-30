@@ -35,6 +35,7 @@ class LostRequestTest :
 
                         withTimeout(PATIENCE_MILLIS) { query.await() }
                         server.received.drop(beforeDrop).map { it.method() }.shouldContainExactly(
+                            "version",
                             "attach",
                             "authenticate",
                             "use",

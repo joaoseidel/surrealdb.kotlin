@@ -46,7 +46,7 @@ class SessionContextReplayTest :
                         db.ping()
 
                         val onNewSocket = server.received.drop(before)
-                        onNewSocket.map { it.method() } shouldBe listOf("attach", "use", "ping")
+                        onNewSocket.map { it.method() } shouldBe listOf("version", "attach", "use", "ping")
                         onNewSocket.uses().single() shouldBe JsonArray(listOf(JsonPrimitive("n"), JsonNull))
                     }
                 }
@@ -86,6 +86,7 @@ class SessionContextReplayTest :
                         server.received.drop(before).map { it.method() } shouldBe listOf("ping")
                         val (forA, forB) =
                             server.received
+                                .filter { it.session().isNotEmpty() }
                                 .groupBy { it.session() }
                                 .values
                                 .toList()

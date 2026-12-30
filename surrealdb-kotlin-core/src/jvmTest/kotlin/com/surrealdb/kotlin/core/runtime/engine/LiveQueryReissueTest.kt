@@ -101,10 +101,10 @@ class LiveQueryReissueTest :
                             withTimeout(10_000) {
                                 engine.liveQuery("book", null) { NO_SESSION }
                                 checkNotNull(dispatcher.held) { "the re-issuing pass was not held" }.run()
-                                engine.health(NO_SESSION)
+                                engine.ping(NO_SESSION)
                             }
 
-                            methods.toList() shouldBe listOf("attach", "live", "ping")
+                            methods.toList() shouldBe listOf("version", "attach", "live", "ping")
                             watcher.cancel()
                         }
                     } finally {

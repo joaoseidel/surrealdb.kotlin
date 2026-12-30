@@ -15,9 +15,9 @@ import kotlinx.serialization.json.JsonObject
  * `RpcEngine` translates them into JSON-RPC payloads.
  */
 internal interface Protocol {
-    suspend fun health(session: SessionSnapshot)
+    suspend fun ping(session: SessionSnapshot)
 
-    suspend fun version(session: SessionSnapshot): String
+    suspend fun version(): String
 
     /**
      * Sends `use [namespace, database]`. SurrealDB reads a JSON null as "clear
