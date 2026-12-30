@@ -315,7 +315,7 @@ public class Session internal constructor(
         table: S,
         filter: S.() -> LiveQueryFilter,
     ): Flow<LiveQueryEvent<Row>> {
-        requireLiveQueries()
+        controller.requireTransport(Feature.LiveQueries)
         val compiledFilter = table.filter()
         val statement =
             BoundQuery()
@@ -334,7 +334,7 @@ public class Session internal constructor(
         spec: String,
         decode: (JsonElement) -> T,
     ): Flow<LiveQueryEvent<T>> {
-        requireLiveQueries()
+        controller.requireTransport(Feature.LiveQueries)
         return liveEvents(BoundQuery().appendLiteral(toLiveStatement(spec)), decode)
     }
 
@@ -353,14 +353,6 @@ public class Session internal constructor(
             stop = { id -> kill(id) },
             decode = decode,
         )
-
-    private fun requireLiveQueries() {
-        if (Feature.LiveQueries !in controller.features) {
-            throw SurrealFeatureNotSupportedException(
-                "Live queries need a ws:// or wss:// connection; this client is on ${controller.config.url}",
-            )
-        }
-    }
 
     /** As [liveEvents], decoding each record with this session's serializer. */
     public inline fun <reified T> liveEvents(spec: String): Flow<LiveQueryEvent<T>> = liveEvents(spec) { decode(it) }

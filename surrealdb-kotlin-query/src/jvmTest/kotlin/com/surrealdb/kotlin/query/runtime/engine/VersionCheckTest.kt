@@ -4,11 +4,13 @@ import com.surrealdb.kotlin.core.api.ConnectionEvent
 import com.surrealdb.kotlin.core.api.Session
 import com.surrealdb.kotlin.core.api.Surreal
 import com.surrealdb.kotlin.core.api.beginTransaction
+import com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException
 import com.surrealdb.kotlin.core.api.error.SurrealUnsupportedVersionException
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -92,6 +94,24 @@ class VersionCheckTest :
             }
 
             context("versionCheck = false") {
+                should("refuse a transaction on a server too old for one, before begin is sent") {
+                    withVersion("surrealdb-2.7.0", versionCheck = false) { server, _, db ->
+                        shouldThrow<SurrealFeatureNotSupportedException> { db.beginTransaction() }
+                            .message!! shouldContain "Transactions needs SurrealDB 3.0.0 or later"
+
+                        server.methods() shouldContainExactly listOf("version")
+                    }
+                }
+
+                should("refuse any request on a server without sessions, which this transport is built on") {
+                    withVersion("surrealdb-2.7.0", versionCheck = false) { server, _, db ->
+                        shouldThrow<SurrealFeatureNotSupportedException> { db.ping() }
+                            .message!! shouldContain "Sessions needs SurrealDB 3.0.0 or later"
+
+                        server.methods() shouldContainExactly listOf("version")
+                    }
+                }
+
                 should("use a server newer than the driver knows") {
                     withVersion("surrealdb-5.0.0", versionCheck = false) { _, _, db ->
                         db.ping() shouldBe true

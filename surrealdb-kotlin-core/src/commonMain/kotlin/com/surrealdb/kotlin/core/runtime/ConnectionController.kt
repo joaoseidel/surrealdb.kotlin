@@ -3,6 +3,7 @@ package com.surrealdb.kotlin.core.runtime
 import com.surrealdb.kotlin.core.api.AuthTokens
 import com.surrealdb.kotlin.core.api.ConnectionEvent
 import com.surrealdb.kotlin.core.api.Feature
+import com.surrealdb.kotlin.core.api.ServerVersion
 import com.surrealdb.kotlin.core.api.Surreal
 import com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException
 import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
@@ -46,19 +47,26 @@ internal class MutableSessionState {
     var renewalJob: Job? = null
 }
 
+private fun engineFor(
+    config: Surreal.Config,
+    httpClient: HttpClient,
+    codec: Codec,
+    scope: CoroutineScope,
+): Engine =
+    when {
+        isWsUrl(config.url) -> WebSocketEngine(config, httpClient, codec, scope)
+        else -> HttpEngine(config, httpClient, codec, scope)
+    }
+
 internal class ConnectionController(
     val config: Surreal.Config,
+    engineFor: (Surreal.Config, HttpClient, Codec, CoroutineScope) -> Engine = ::engineFor,
 ) : AutoCloseable {
     private val ownsHttpClient = config.httpClientFactory == null
     private val httpClient: HttpClient = config.httpClientFactory?.invoke(config) ?: defaultHttpClient(config)
-    private val codec = Codec(config)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    private val engine: Engine =
-        when {
-            isWsUrl(config.url) -> WebSocketEngine(config, httpClient, codec, scope)
-            else -> HttpEngine(config, httpClient, codec, scope)
-        }
+    private val engine: Engine = engineFor(config, httpClient, Codec(config), scope)
 
     val features: Set<Feature> get() = engine.features
     val events: SharedFlow<ConnectionEvent> get() = engine.events
@@ -124,7 +132,24 @@ internal class ConnectionController(
         }
     }
 
-    fun supports(feature: Feature): Boolean = feature in engine.features
+    suspend fun supports(feature: Feature): Boolean =
+        feature in engine.features && versionFor(feature)?.let(feature::isIn) != false
+
+    fun requireTransport(feature: Feature) {
+        if (feature in engine.features) return
+        val other = if (isWsUrl(config.url)) "an http:// or https://" else "a ws:// or wss://"
+        throw SurrealFeatureNotSupportedException(
+            "${feature.name} needs $other connection; this client is on ${config.url}",
+        )
+    }
+
+    suspend fun requireFeature(feature: Feature) {
+        requireTransport(feature)
+        versionFor(feature)?.let(feature::requireIn)
+    }
+
+    private suspend fun versionFor(feature: Feature): ServerVersion? =
+        if (feature.dependsOnVersion) engine.serverVersion() else null
 
     suspend fun ping(sessionId: String): Unit = engine.ping(snapshot(sessionId))
 
@@ -154,7 +179,10 @@ internal class ConnectionController(
     suspend fun refresh(
         sessionId: String,
         tokens: JsonObject,
-    ): JsonElement = engine.refresh(tokens, withoutToken(sessionId))
+    ): JsonElement {
+        requireFeature(Feature.RefreshTokens)
+        return engine.refresh(tokens, withoutToken(sessionId))
+    }
 
     suspend fun invalidate(sessionId: String): JsonElement = engine.invalidate(withoutToken(sessionId))
 
@@ -172,16 +200,8 @@ internal class ConnectionController(
 
     private fun SessionSnapshot.bind(vars: JsonObject) = JsonObject(variables + vars)
 
-    private fun requireTransactionSupport() {
-        if (Feature.Transactions !in engine.features) {
-            throw SurrealFeatureNotSupportedException(
-                "Transactions are not supported by the active engine; use a ws:// or wss:// URL",
-            )
-        }
-    }
-
     suspend fun begin(sessionId: String): String {
-        requireTransactionSupport()
+        requireFeature(Feature.Transactions)
         return engine.begin(snapshot(sessionId))
     }
 
@@ -189,7 +209,7 @@ internal class ConnectionController(
         sessionId: String,
         txnId: String,
     ) {
-        requireTransactionSupport()
+        requireFeature(Feature.Transactions)
         engine.commit(txnId, snapshot(sessionId))
     }
 
@@ -197,7 +217,7 @@ internal class ConnectionController(
         sessionId: String,
         txnId: String,
     ) {
-        requireTransactionSupport()
+        requireFeature(Feature.Transactions)
         engine.cancel(txnId, snapshot(sessionId))
     }
 
@@ -206,11 +226,7 @@ internal class ConnectionController(
         table: String,
         diff: Boolean?,
     ): LiveQuerySubscription {
-        if (Feature.LiveQueries !in engine.features) {
-            throw SurrealFeatureNotSupportedException(
-                "Live queries are not supported by the active engine; use a ws:// or wss:// URL",
-            )
-        }
+        requireFeature(Feature.LiveQueries)
         return engine.liveQuery(table, diff) { snapshot(sessionId) }
     }
 
@@ -219,16 +235,8 @@ internal class ConnectionController(
         liveQueryId: String,
     ): JsonElement = engine.kill(liveQueryId, snapshot(sessionId))
 
-    private fun requireExportImport() {
-        if (Feature.ExportImport !in engine.features) {
-            throw SurrealFeatureNotSupportedException(
-                "Export and import need an http:// or https:// connection; this client is on ${config.url}",
-            )
-        }
-    }
-
     suspend fun exportSurql(sessionId: String): String {
-        requireExportImport()
+        requireFeature(Feature.ExportImport)
         return engine.exportSurql(snapshot(sessionId))
     }
 
@@ -236,7 +244,7 @@ internal class ConnectionController(
         sessionId: String,
         surql: String,
     ) {
-        requireExportImport()
+        requireFeature(Feature.ExportImport)
         engine.importSurql(surql, snapshot(sessionId))
     }
 

@@ -30,9 +30,16 @@ public class Surreal private constructor(
     public val activeLiveQueries: StateFlow<Set<String>>
         get() = controller.activeLiveQueries
 
-    /** Capabilities the active engine supports. */
+    /** What this driver can do over the transport the URL names, whatever the server. See [supports]. */
     public val features: Set<Feature>
         get() = controller.features
+
+    /**
+     * Whether [feature] works on this connection: the transport has it and the
+     * server's version does too. Asks the server for its version when that is not
+     * known yet. A server that refuses to name its version is taken to have it.
+     */
+    public suspend fun supports(feature: Feature): Boolean = controller.supports(feature)
 
     /**
      * Eagerly establish the connection. Calling this is only required when the

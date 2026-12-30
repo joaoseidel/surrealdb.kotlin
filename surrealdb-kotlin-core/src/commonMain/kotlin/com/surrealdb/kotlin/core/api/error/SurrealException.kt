@@ -129,6 +129,10 @@ public class SurrealLiveQueryException(
     cause: Throwable? = null,
 ) : SurrealException(message, cause)
 
+/**
+ * The transport or the version of the server does not have what the call needs.
+ * Thrown before the call is sent. See [com.surrealdb.kotlin.core.api.Surreal.supports].
+ */
 public class SurrealFeatureNotSupportedException(
     message: String,
 ) : SurrealException(message)
