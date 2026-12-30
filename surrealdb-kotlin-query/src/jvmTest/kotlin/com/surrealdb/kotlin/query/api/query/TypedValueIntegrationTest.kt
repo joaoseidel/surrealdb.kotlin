@@ -58,7 +58,7 @@ private data class Site(
 
 private suspend fun Query.theRecord(): Row = awaitSingleOrNull() ?: error("the statement answered with no record")
 
-private fun onServer(block: suspend (Session) -> Unit) {
+private fun onSchemalessTable(block: suspend (Session) -> Unit) {
     runBlocking {
         val client = Surreal(Surreal.Config(url = integrationEndpoint()))
         val db = client.session()
@@ -75,7 +75,6 @@ private fun onServer(block: suspend (Session) -> Unit) {
     }
 }
 
-/** Write [value] with `set`, find it with `where` and with a template, and read it back as it was. */
 private suspend inline fun <reified V> Session.roundTrip(
     field: Field<V>,
     value: V,
@@ -91,7 +90,6 @@ private suspend inline fun <reified V> Session.roundTrip(
         .map { it[field] } shouldBe listOf(value)
 }
 
-/** Write [value] with each verb that carries a JSON payload, and expect the kind [kind] in all three. */
 private suspend inline fun <reified V> Session.travelInPayloads(
     field: Field<V>,
     value: V,
@@ -110,11 +108,6 @@ private suspend inline fun <reified V> Session.travelInPayloads(
         .map { it[field] } shouldBe listOf(value, value, value)
 }
 
-/**
- * Each typed value against a live SurrealDB. The table is SCHEMALESS on
- * purpose: nothing there coerces text into the kind a field declares, so a
- * value stored as the wrong kind stays wrong and `type::of` says so.
- */
 class TypedValueIntegrationTest :
     ShouldSpec(
         {
@@ -124,7 +117,7 @@ class TypedValueIntegrationTest :
                 val moment = Instant.parse("2024-01-02T03:04:05.123456789Z")
 
                 should("round-trip to the nanosecond through set, where, a template and a class") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         db.roundTrip(Sites.opened, moment, "datetime")
 
                         db.select(Sites["set"]).decodeAs<Site>().awaitSingleOrNull() shouldBe
@@ -133,17 +126,17 @@ class TypedValueIntegrationTest :
                 }
 
                 should("keep a year outside four digits") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         db.roundTrip(Sites.opened, Instant.parse("+10000-01-01T00:00:00Z"), "datetime")
                     }
                 }
 
                 should("be stored as a datetime by content, merge and patch") {
-                    onServer { db -> db.travelInPayloads(Sites.opened, moment, "datetime") }
+                    onSchemalessTable { db -> db.travelInPayloads(Sites.opened, moment, "datetime") }
                 }
 
                 should("be found in and appended to an array") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         db.create(Sites["set"]).set { it[visits] = listOf(moment) }.await()
                         db.update(Sites["set"]).set { it[visits] += Instant.DISTANT_PAST }.await()
 
@@ -157,7 +150,7 @@ class TypedValueIntegrationTest :
                 val uuid = Uuid.parse("0196a3c2-1234-7abc-8def-0123456789ab")
 
                 should("round-trip through set, where, a template and a class") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         db.roundTrip(Sites.code, uuid, "uuid")
 
                         db.select(Sites["set"]).decodeAs<Site>().awaitSingleOrNull() shouldBe
@@ -166,11 +159,11 @@ class TypedValueIntegrationTest :
                 }
 
                 should("be stored as a uuid by content, merge and patch") {
-                    onServer { db -> db.travelInPayloads(Sites.code, uuid, "uuid") }
+                    onSchemalessTable { db -> db.travelInPayloads(Sites.code, uuid, "uuid") }
                 }
 
                 should("be found in and appended to an array") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         db.create(Sites["set"]).set { it[codes] = listOf(uuid) }.await()
                         db.update(Sites["set"]).set { it[codes] += Uuid.NIL }.await()
 
@@ -180,7 +173,7 @@ class TypedValueIntegrationTest :
                 }
 
                 should("read the index on the field it is compared with") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         db.query(surql("DEFINE INDEX OVERWRITE tv_code ON ${Sites.tableName} FIELDS code"))
                         val lookup = db.select(Sites).where { code eq uuid }.compile()
 
@@ -208,7 +201,7 @@ class TypedValueIntegrationTest :
                     )
 
                 should("round-trip every kind through set, where and a template") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         everyKind.forEach { (kind, geometry) ->
                             db.roundTrip(Sites.shape, geometry, "geometry<$kind>")
                         }
@@ -216,7 +209,7 @@ class TypedValueIntegrationTest :
                 }
 
                 should("be stored as a geometry by content, merge and patch") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         everyKind.forEach { (kind, geometry) ->
                             db.travelInPayloads(Sites.shape, geometry, "geometry<$kind>")
                         }
@@ -224,7 +217,7 @@ class TypedValueIntegrationTest :
                 }
 
                 should("decode into a class as the kind it declares") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         db.create(Sites["set"]).set { it[spot] = london }.await()
 
                         db.select(Sites["set"]).decodeAs<Site>().awaitSingleOrNull() shouldBe Site(spot = london)
@@ -232,7 +225,7 @@ class TypedValueIntegrationTest :
                 }
 
                 should("take part in the server's own geometry operators through raw") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         db.create(Sites["set"]).set { it[spot] = london }.await()
                         val area = Geometry.Polygon(listOf(square))
 
@@ -244,7 +237,7 @@ class TypedValueIntegrationTest :
                 }
 
                 should("come back closed when a ring was written open") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         val open = Geometry.Polygon(listOf(Geometry.Line(square.points.dropLast(1))))
                         db.create(Sites["set"]).set { it[shape] = open }.await()
 
@@ -269,7 +262,7 @@ class TypedValueIntegrationTest :
                     )
 
                 should("come back as it was sent, whatever its name holds") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         names.forEach { file ->
                             val answer = db.query(surqlTemplate { "RETURN { doc: ${bind(file)} }" }).single()
 
@@ -280,7 +273,7 @@ class TypedValueIntegrationTest :
                 }
 
                 should("round-trip through set, where and a template, once the server stores files") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         if (db.serverMajor() < 4) {
                             shouldThrow<SurrealRpcException> { db.roundTrip(Sites.doc, names.first(), "file") }
                                 .message shouldContain "Experimental feature files is not enabled"
@@ -310,14 +303,14 @@ class TypedValueIntegrationTest :
                             Range(null, null),
                         )
 
-                    onServer { db -> ranges.forEach { db.roundTrip(Sites.span, it, "range") } }
+                    onSchemalessTable { db -> ranges.forEach { db.roundTrip(Sites.span, it, "range") } }
                 }
 
                 should("round-trip with bounds of each kind") {
                     val uuid = Uuid.parse("0196a3c2-1234-7abc-8def-0123456789ab")
                     val moment = Instant.parse("2024-01-02T03:04:05.123456789Z")
 
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         db.roundTrip(Sites.weights, Range(1.0, 2.5), "range")
                         db.roundTrip(Sites.words, Range("a..b", "it's \"z\"\\"), "range")
                         db.roundTrip(Sites.season, Range(moment, Instant.DISTANT_FUTURE), "range")
@@ -327,7 +320,7 @@ class TypedValueIntegrationTest :
                 }
 
                 should("round-trip with records as bounds through set and where") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         val range = Range(RecordId("user", 1), RecordId("user", "a b)"), includeEnd = true)
                         db.create(Sites["set"]).set { it[owners] = range }.await()
 
@@ -336,7 +329,7 @@ class TypedValueIntegrationTest :
                 }
 
                 should("be held in an array and decode into a class") {
-                    onServer { db ->
+                    onSchemalessTable { db ->
                         db
                             .create(Sites["set"])
                             .set {

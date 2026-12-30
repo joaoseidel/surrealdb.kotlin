@@ -332,7 +332,7 @@ class RecordKeyIntegrationTest :
             }
 
             context("a text range") {
-                should("take bounds that contain a colon, which only the cast keeps as text") {
+                should("take bounds that contain a colon, which only type::string keeps as text") {
                     onServer { _, db ->
                         db.create(Items["a:b"]).set { it[kind] = "text" }.await()
                         db.create(Items["b"]).set { it[kind] = "text" }.await()
