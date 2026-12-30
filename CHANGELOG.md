@@ -16,6 +16,11 @@
   request and before it is sent. Over WebSocket it is a `ConnectionEvent.Error` on connect as well. A pre-release or nightly
   build counts as the release it leads to, and a server that refuses to name its version is let through. The driver asks for
   the version once per WebSocket and before the first HTTP request. `versionCheck = false` in `Surreal.Config` turns it off.
+- `transaction` and `beginTransaction` take `readOnly` and `isolation`, on SurrealDB 4.0.0 or later over WebSocket. An older
+  server throws `SurrealFeatureNotSupportedException` before anything is sent, because 3.x ignores the options and would let a
+  read-only transaction write. One that hides its version has the transaction cancelled. `IsolationLevel.Serializable` works on
+  the in-memory store, and SurrealDB's own error comes back where the store does not offer it. `Feature` gains
+  `TransactionOptions`.
 - `Surreal.supports(feature)` answers for the transport and the server's version together, where `features` knows only the
   transport. A call the server is too old for throws `SurrealFeatureNotSupportedException` before it is sent. `Feature` gains
   `QueryStreaming`, `SqlDialects` and `QueryTrace`, which the driver does not implement yet, and HTTP now lists
