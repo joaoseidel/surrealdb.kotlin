@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlin.time.Clock
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -68,11 +69,13 @@ internal class ConnectionController(
         sessionId: String,
         liveQueryId: String,
         statement: BoundQuery,
-    ): Unit =
+    ) {
+        val bindings = snapshot(sessionId).bind(statement.bindingsAsJsonObject())
         engine.trackLiveQuery(
             liveQueryId,
-            LiveQuerySource(LiveQuerySpec.Statement(statement)) { snapshot(sessionId) },
+            LiveQuerySource(LiveQuerySpec.Statement(statement.surql, bindings)) { snapshot(sessionId) },
         )
+    }
 
     private val sessionsMutex = Mutex()
     private val sessions = mutableMapOf<String, MutableSessionState>()
@@ -116,12 +119,12 @@ internal class ConnectionController(
 
     suspend fun signup(
         sessionId: String,
-        params: kotlinx.serialization.json.JsonObject,
+        params: JsonObject,
     ): JsonElement = engine.signup(params, snapshot(sessionId))
 
     suspend fun signin(
         sessionId: String,
-        params: kotlinx.serialization.json.JsonObject,
+        params: JsonObject,
     ): JsonElement = engine.signin(params, snapshot(sessionId))
 
     suspend fun authenticate(
@@ -131,30 +134,24 @@ internal class ConnectionController(
 
     suspend fun refresh(
         sessionId: String,
-        tokens: kotlinx.serialization.json.JsonObject,
+        tokens: JsonObject,
     ): JsonElement = engine.refresh(tokens, snapshot(sessionId).copy(token = null))
 
     suspend fun invalidate(sessionId: String): JsonElement = engine.invalidate(snapshot(sessionId))
 
     suspend fun reset(sessionId: String): JsonElement = engine.reset(snapshot(sessionId))
 
-    suspend fun set(
-        sessionId: String,
-        name: String,
-        value: JsonElement,
-    ): JsonElement = engine.set(name, value, snapshot(sessionId))
-
-    suspend fun unset(
-        sessionId: String,
-        name: String,
-    ): JsonElement = engine.unset(name, snapshot(sessionId))
-
     suspend fun query(
         sessionId: String,
         sql: String,
-        vars: kotlinx.serialization.json.JsonObject?,
+        vars: JsonObject,
         txn: String? = null,
-    ): JsonElement = engine.query(sql, vars, snapshot(sessionId), txn)
+    ): JsonElement {
+        val session = snapshot(sessionId)
+        return engine.query(sql, session.bind(vars).takeIf { it.isNotEmpty() }, session, txn)
+    }
+
+    private fun SessionSnapshot.bind(vars: JsonObject) = JsonObject(variables + vars)
 
     private fun requireTransactionSupport() {
         if (Feature.Transactions !in engine.features) {

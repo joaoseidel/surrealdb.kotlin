@@ -141,23 +141,6 @@ internal abstract class RpcEngine(
     override suspend fun reset(session: SessionSnapshot): JsonElement =
         unwrap(dispatch(newRequest("reset", emptyList()), session))
 
-    override suspend fun set(
-        name: String,
-        value: JsonElement,
-        session: SessionSnapshot,
-    ): JsonElement =
-        unwrap(
-            dispatch(
-                newRequest("let", listOf(JsonPrimitive(name), value)),
-                session,
-            ),
-        )
-
-    override suspend fun unset(
-        name: String,
-        session: SessionSnapshot,
-    ): JsonElement = unwrap(dispatch(newRequest("unset", listOf(JsonPrimitive(name))), session))
-
     override suspend fun begin(session: SessionSnapshot): String {
         val result = unwrap(dispatch(newRequest("begin", emptyList()), session))
         val primitive = result as? JsonPrimitive

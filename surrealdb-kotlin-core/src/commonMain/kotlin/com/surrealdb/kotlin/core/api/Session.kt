@@ -19,6 +19,7 @@ import com.surrealdb.kotlin.core.runtime.ConnectionController
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -214,15 +215,18 @@ public class Session internal constructor(
         key: String,
         value: JsonElement,
     ): JsonElement {
-        val result = withAutoAuthRetry { controller.set(sessionId, key, value) }
         controller.update(sessionId) { variables[key] = value }
-        return result
+        return JsonNull
     }
 
     /**
      * Bind [value] to the session variable [key], so `$key` names it in every
      * statement this session sends until [unset] removes it or [reset] clears
-     * them all.
+     * them all. A statement that binds the same name itself uses its own value.
+     *
+     * Nothing is sent here and the answer is always [JsonNull]: the driver keeps
+     * the variable and sends it with each query. A name SurrealDB reserves, such as
+     * `auth`, is therefore refused by the first query rather than by this call.
      *
      * The value is encoded by its Kotlin type with this session's serializer,
      * so a variable is bound the way a field is assigned rather than assembled
@@ -237,10 +241,10 @@ public class Session internal constructor(
         value: V,
     ): JsonElement = setVariable(key, json.encodeToJsonElement(serializer<V>(), value))
 
+    /** Stop sending the variable [key] that [let] bound. Always answers [JsonNull]. */
     public suspend fun unset(key: String): JsonElement {
-        val result = withAutoAuthRetry { controller.unset(sessionId, key) }
         controller.update(sessionId) { variables.remove(key) }
-        return result
+        return JsonNull
     }
 
     /**
@@ -273,7 +277,7 @@ public class Session internal constructor(
             controller.query(
                 sessionId = sessionId,
                 sql = bound.surql,
-                vars = bound.bindingsAsJsonObject().takeIf { it.isNotEmpty() },
+                vars = bound.bindingsAsJsonObject(),
             )
         }
 

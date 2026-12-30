@@ -1,6 +1,6 @@
 package com.surrealdb.kotlin.core.runtime.engine
 
-import com.surrealdb.kotlin.core.api.query.BoundQuery
+import kotlinx.serialization.json.JsonObject
 
 /**
  * How a live query was started, kept so the engine can start it again on a new
@@ -15,7 +15,8 @@ internal sealed interface LiveQuerySpec {
     ) : LiveQuerySpec
 
     data class Statement(
-        val query: BoundQuery,
+        val surql: String,
+        val bindings: JsonObject,
     ) : LiveQuerySpec
 }
 

@@ -31,7 +31,7 @@ public class Transaction internal constructor(
             session.controller.query(
                 sessionId = session.sessionId,
                 sql = bound.surql,
-                vars = bound.bindingsAsJsonObject().takeIf { it.isNotEmpty() },
+                vars = bound.bindingsAsJsonObject(),
                 txn = txnId,
             ),
         )

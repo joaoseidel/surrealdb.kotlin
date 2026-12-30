@@ -271,11 +271,8 @@ internal class WebSocketEngine(
                 newRequest(
                     "query",
                     buildList {
-                        add(JsonPrimitive(spec.query.surql))
-                        spec.query
-                            .bindingsAsJsonObject()
-                            .takeIf { it.isNotEmpty() }
-                            ?.let(::add)
+                        add(JsonPrimitive(spec.surql))
+                        if (spec.bindings.isNotEmpty()) add(spec.bindings)
                     },
                 )
             }
