@@ -26,6 +26,7 @@ final enum class com.surrealdb.kotlin.core.api/Feature : kotlin/Enum<com.surreal
     enum entry Sessions // com.surrealdb.kotlin.core.api/Feature.Sessions|null[0]
     enum entry SqlDialects // com.surrealdb.kotlin.core.api/Feature.SqlDialects|null[0]
     enum entry SurrealML // com.surrealdb.kotlin.core.api/Feature.SurrealML|null[0]
+    enum entry TransactionOptions // com.surrealdb.kotlin.core.api/Feature.TransactionOptions|null[0]
     enum entry Transactions // com.surrealdb.kotlin.core.api/Feature.Transactions|null[0]
 
     final val entries // com.surrealdb.kotlin.core.api/Feature.entries|#static{}entries[0]
@@ -33,6 +34,17 @@ final enum class com.surrealdb.kotlin.core.api/Feature : kotlin/Enum<com.surreal
 
     final fun valueOf(kotlin/String): com.surrealdb.kotlin.core.api/Feature // com.surrealdb.kotlin.core.api/Feature.valueOf|valueOf#static(kotlin.String){}[0]
     final fun values(): kotlin/Array<com.surrealdb.kotlin.core.api/Feature> // com.surrealdb.kotlin.core.api/Feature.values|values#static(){}[0]
+}
+
+final enum class com.surrealdb.kotlin.core.api/IsolationLevel : kotlin/Enum<com.surrealdb.kotlin.core.api/IsolationLevel> { // com.surrealdb.kotlin.core.api/IsolationLevel|null[0]
+    enum entry Serializable // com.surrealdb.kotlin.core.api/IsolationLevel.Serializable|null[0]
+    enum entry Snapshot // com.surrealdb.kotlin.core.api/IsolationLevel.Snapshot|null[0]
+
+    final val entries // com.surrealdb.kotlin.core.api/IsolationLevel.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.surrealdb.kotlin.core.api/IsolationLevel> // com.surrealdb.kotlin.core.api/IsolationLevel.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.surrealdb.kotlin.core.api/IsolationLevel // com.surrealdb.kotlin.core.api/IsolationLevel.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.surrealdb.kotlin.core.api/IsolationLevel> // com.surrealdb.kotlin.core.api/IsolationLevel.values|values#static(){}[0]
 }
 
 abstract interface <#A: out kotlin/Any?> com.surrealdb.kotlin.core.api.data/TypedProjection : com.surrealdb.kotlin.core.api.data/Projection // com.surrealdb.kotlin.core.api.data/TypedProjection|null[0]
@@ -1576,5 +1588,5 @@ sealed class com.surrealdb.kotlin.core.api/ConnectionEvent { // com.surrealdb.ko
 }
 
 final fun <#A: kotlin/Any?> (com.surrealdb.kotlin.core.api.live/LiveNotification).com.surrealdb.kotlin.core.api.live/toEvent(kotlin/Function1<kotlinx.serialization.json/JsonElement, #A>): com.surrealdb.kotlin.core.api.live/LiveQueryEvent<#A> // com.surrealdb.kotlin.core.api.live/toEvent|toEvent@com.surrealdb.kotlin.core.api.live.LiveNotification(kotlin.Function1<kotlinx.serialization.json.JsonElement,0:0>){0§<kotlin.Any?>}[0]
-final suspend fun (com.surrealdb.kotlin.core.api/Session).com.surrealdb.kotlin.core.api/beginTransaction(): com.surrealdb.kotlin.core.api/Transaction // com.surrealdb.kotlin.core.api/beginTransaction|beginTransaction@com.surrealdb.kotlin.core.api.Session(){}[0]
-final suspend fun (com.surrealdb.kotlin.core.api/Session).com.surrealdb.kotlin.core.api/transaction(kotlin.coroutines/SuspendFunction1<com.surrealdb.kotlin.core.api/Transaction, kotlin/Unit>) // com.surrealdb.kotlin.core.api/transaction|transaction@com.surrealdb.kotlin.core.api.Session(kotlin.coroutines.SuspendFunction1<com.surrealdb.kotlin.core.api.Transaction,kotlin.Unit>){}[0]
+final suspend fun (com.surrealdb.kotlin.core.api/Session).com.surrealdb.kotlin.core.api/beginTransaction(kotlin/Boolean = ..., com.surrealdb.kotlin.core.api/IsolationLevel? = ...): com.surrealdb.kotlin.core.api/Transaction // com.surrealdb.kotlin.core.api/beginTransaction|beginTransaction@com.surrealdb.kotlin.core.api.Session(kotlin.Boolean;com.surrealdb.kotlin.core.api.IsolationLevel?){}[0]
+final suspend fun (com.surrealdb.kotlin.core.api/Session).com.surrealdb.kotlin.core.api/transaction(kotlin/Boolean = ..., com.surrealdb.kotlin.core.api/IsolationLevel? = ..., kotlin.coroutines/SuspendFunction1<com.surrealdb.kotlin.core.api/Transaction, kotlin/Unit>) // com.surrealdb.kotlin.core.api/transaction|transaction@com.surrealdb.kotlin.core.api.Session(kotlin.Boolean;com.surrealdb.kotlin.core.api.IsolationLevel?;kotlin.coroutines.SuspendFunction1<com.surrealdb.kotlin.core.api.Transaction,kotlin.Unit>){}[0]
