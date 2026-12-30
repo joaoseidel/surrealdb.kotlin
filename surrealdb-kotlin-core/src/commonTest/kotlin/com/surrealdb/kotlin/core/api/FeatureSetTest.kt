@@ -29,7 +29,13 @@ class FeatureSetTest :
 
                 should("leave export and import off WebSocket, because the server has no such RPC") {
                     clientOn("ws://localhost:8000").features shouldBe
-                        setOf(Feature.LiveQueries, Feature.Sessions, Feature.Transactions, Feature.RefreshTokens)
+                        setOf(
+                            Feature.LiveQueries,
+                            Feature.Sessions,
+                            Feature.Transactions,
+                            Feature.TransactionOptions,
+                            Feature.RefreshTokens,
+                        )
                 }
 
                 listOf(

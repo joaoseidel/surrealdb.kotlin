@@ -1,5 +1,6 @@
 package com.surrealdb.kotlin.core.runtime.engine
 
+import com.surrealdb.kotlin.core.api.IsolationLevel
 import com.surrealdb.kotlin.core.api.live.LiveQuerySubscription
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -57,7 +58,11 @@ internal interface Protocol {
 
     suspend fun reset(session: SessionSnapshot): JsonElement
 
-    suspend fun begin(session: SessionSnapshot): String
+    suspend fun begin(
+        readOnly: Boolean,
+        isolation: IsolationLevel?,
+        session: SessionSnapshot,
+    ): String
 
     suspend fun commit(
         txnId: String,

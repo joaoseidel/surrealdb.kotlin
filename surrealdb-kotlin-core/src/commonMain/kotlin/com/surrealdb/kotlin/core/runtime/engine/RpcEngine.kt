@@ -1,6 +1,7 @@
 package com.surrealdb.kotlin.core.runtime.engine
 
 import com.surrealdb.kotlin.core.api.ConnectionEvent
+import com.surrealdb.kotlin.core.api.IsolationLevel
 import com.surrealdb.kotlin.core.api.Surreal
 import com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException
 import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
@@ -28,6 +29,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import kotlin.uuid.Uuid
 
 /**
@@ -172,14 +176,29 @@ internal abstract class RpcEngine(
     override suspend fun reset(session: SessionSnapshot): JsonElement =
         unwrap(dispatch(newRequest("reset", emptyList()), session))
 
-    override suspend fun begin(session: SessionSnapshot): String {
-        val result = unwrap(dispatch(newRequest("begin", emptyList()), session))
-        val primitive = result as? JsonPrimitive
-        return if (primitive != null && primitive.isString) {
-            primitive.content
-        } else {
+    override suspend fun begin(
+        readOnly: Boolean,
+        isolation: IsolationLevel?,
+        session: SessionSnapshot,
+    ): String {
+        val options =
+            buildJsonObject {
+                if (readOnly) putJsonObject("read_only") {}
+                if (isolation != null) put("isolation", isolation.name.lowercase())
+            }
+        val result = unwrap(dispatch(newRequest("begin", listOf(options).filter { it.isNotEmpty() }), session))
+        val id = (if (result is JsonObject) result["id"] else result) as? JsonPrimitive
+        if (id == null || !id.isString) {
             throw SurrealProtocolException("begin did not return a transaction id (got $result)")
         }
+        val ignoredOptions = options.isNotEmpty() && result !is JsonObject
+        if (ignoredOptions) {
+            cancel(id.content, session)
+            throw SurrealFeatureNotSupportedException(
+                "The server ignored the transaction's options, so it was cancelled; they need SurrealDB 4.0.0 or later",
+            )
+        }
+        return id.content
     }
 
     override suspend fun commit(

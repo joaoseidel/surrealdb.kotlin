@@ -26,6 +26,12 @@ private val GATES =
             message = "Transactions needs SurrealDB 3.0.0 or later; this server is 2.7.0",
         ),
         Gate(
+            Feature.TransactionOptions,
+            refusedOn = listOf("3.2.4", "3.4.0-nightly+20260817.d8f40e8"),
+            allowedOn = listOf("4.0.0-beta.1", "4.0.0", "4.1.5"),
+            message = "TransactionOptions needs SurrealDB 4.0.0 or later; this server is 3.2.4",
+        ),
+        Gate(
             Feature.Sessions,
             refusedOn = listOf("2.7.0"),
             allowedOn = listOf("3.0.0-beta.1", "3.2.4", "4.1.5"),

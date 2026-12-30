@@ -184,10 +184,19 @@ public final class com/surrealdb/kotlin/core/api/Feature : java/lang/Enum {
 	public static final field Sessions Lcom/surrealdb/kotlin/core/api/Feature;
 	public static final field SqlDialects Lcom/surrealdb/kotlin/core/api/Feature;
 	public static final field SurrealML Lcom/surrealdb/kotlin/core/api/Feature;
+	public static final field TransactionOptions Lcom/surrealdb/kotlin/core/api/Feature;
 	public static final field Transactions Lcom/surrealdb/kotlin/core/api/Feature;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lcom/surrealdb/kotlin/core/api/Feature;
 	public static fun values ()[Lcom/surrealdb/kotlin/core/api/Feature;
+}
+
+public final class com/surrealdb/kotlin/core/api/IsolationLevel : java/lang/Enum {
+	public static final field Serializable Lcom/surrealdb/kotlin/core/api/IsolationLevel;
+	public static final field Snapshot Lcom/surrealdb/kotlin/core/api/IsolationLevel;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/surrealdb/kotlin/core/api/IsolationLevel;
+	public static fun values ()[Lcom/surrealdb/kotlin/core/api/IsolationLevel;
 }
 
 public final class com/surrealdb/kotlin/core/api/Namespace {
@@ -314,8 +323,10 @@ public final class com/surrealdb/kotlin/core/api/Transaction : com/surrealdb/kot
 }
 
 public final class com/surrealdb/kotlin/core/api/TransactionKt {
-	public static final fun beginTransaction (Lcom/surrealdb/kotlin/core/api/Session;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static final fun transaction (Lcom/surrealdb/kotlin/core/api/Session;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun beginTransaction (Lcom/surrealdb/kotlin/core/api/Session;ZLcom/surrealdb/kotlin/core/api/IsolationLevel;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun beginTransaction$default (Lcom/surrealdb/kotlin/core/api/Session;ZLcom/surrealdb/kotlin/core/api/IsolationLevel;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static final fun transaction (Lcom/surrealdb/kotlin/core/api/Session;ZLcom/surrealdb/kotlin/core/api/IsolationLevel;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun transaction$default (Lcom/surrealdb/kotlin/core/api/Session;ZLcom/surrealdb/kotlin/core/api/IsolationLevel;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class com/surrealdb/kotlin/core/api/data/FieldPath {

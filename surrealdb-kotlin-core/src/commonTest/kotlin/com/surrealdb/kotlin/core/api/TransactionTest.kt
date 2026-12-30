@@ -1,58 +1,34 @@
 package com.surrealdb.kotlin.core.api
 
-import io.ktor.client.HttpClient
-import io.ktor.client.engine.mock.MockEngine
-import io.ktor.client.engine.mock.respond
-import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
-import io.ktor.http.headersOf
+import com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.string.shouldContain
 import kotlinx.coroutines.test.runTest
-import kotlin.test.Test
-import kotlin.test.assertFailsWith
 
-/**
- * Common-tier tests for client-side transactions: verify the HTTP engine
- * rejects transactions with a clear feature-not-supported error. The
- * happy-path round-trip (begin → query-with-txn → commit/cancel) lives in
- * `jvmTest/SurrealJvmIntegrationTest.kt` because it requires a real
- * SurrealDB WebSocket.
- */
-class TransactionTest {
-    private suspend fun httpSession(): Session = httpClient().session()
+class TransactionTest :
+    ShouldSpec(
+        {
+            context("a transaction over HTTP") {
+                mapOf<String, suspend (Session) -> Unit>(
+                    "beginTransaction()" to { it.beginTransaction() },
+                    "transaction { }" to { it.transaction {} },
+                    "a read-only one" to { it.transaction(readOnly = true) {} },
+                    "one with an isolation level" to { it.transaction(isolation = IsolationLevel.Snapshot) {} },
+                ).forEach { (name, begin) ->
+                    should("refuse $name and name the transport it needs, before anything is sent") {
+                        runTest {
+                            val server = VersionedServer(named("4.1.5"))
+                            val session = Surreal(server.config()).session()
 
-    private fun httpClient(): Surreal {
-        val engine =
-            MockEngine { _ ->
-                respond(
-                    content = """{"id":"1","result":null}""",
-                    status = HttpStatusCode.OK,
-                    headers = headersOf(HttpHeaders.ContentType, ContentType.Application.Json.toString()),
-                )
+                            shouldThrow<SurrealFeatureNotSupportedException> { begin(session) }
+                                .message!! shouldContain "Transactions needs a ws:// or wss:// connection"
+
+                            server.methods.shouldBeEmpty()
+                        }
+                    }
+                }
             }
-        return Surreal(
-            Surreal.Config(
-                url = "http://localhost:8000",
-                autoConnect = false,
-                httpClientFactory = { _ -> HttpClient(engine) },
-            ),
-        )
-    }
-
-    @Test
-    fun `beginTransaction on http engine reports feature not supported`() =
-        runTest {
-            assertFailsWith<com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException> {
-                httpSession().beginTransaction()
-            }
-        }
-
-    @Test
-    fun `transaction block on http engine surfaces the feature error`() =
-        runTest {
-            val db = httpSession()
-            assertFailsWith<com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException> {
-                db.transaction {}
-            }
-        }
-}
+        },
+    )

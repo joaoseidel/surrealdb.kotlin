@@ -3,6 +3,7 @@ package com.surrealdb.kotlin.core.runtime
 import com.surrealdb.kotlin.core.api.AuthTokens
 import com.surrealdb.kotlin.core.api.ConnectionEvent
 import com.surrealdb.kotlin.core.api.Feature
+import com.surrealdb.kotlin.core.api.IsolationLevel
 import com.surrealdb.kotlin.core.api.ServerVersion
 import com.surrealdb.kotlin.core.api.Surreal
 import com.surrealdb.kotlin.core.api.asAuthTokensOrNull
@@ -268,9 +269,14 @@ internal class ConnectionController(
 
     private fun SessionSnapshot.bind(vars: JsonObject) = JsonObject(variables + vars)
 
-    suspend fun begin(sessionId: String): String {
+    suspend fun begin(
+        sessionId: String,
+        readOnly: Boolean,
+        isolation: IsolationLevel?,
+    ): String {
         requireFeature(Feature.Transactions)
-        return engine.begin(snapshot(sessionId))
+        if (readOnly || isolation != null) requireFeature(Feature.TransactionOptions)
+        return engine.begin(readOnly, isolation, snapshot(sessionId))
     }
 
     suspend fun commit(

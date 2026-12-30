@@ -16,6 +16,12 @@ public enum class Feature(
     /** SurrealDB 3.0.0 or later. */
     Transactions(since = ServerVersion(3, 0, 0)),
 
+    /**
+     * A read-only transaction, or one at a chosen [IsolationLevel]. SurrealDB
+     * 4.0.0 or later.
+     */
+    TransactionOptions(since = ServerVersion(4, 0, 0)),
+
     /** SurrealDB 3.0.0 or later. */
     Sessions(since = ServerVersion(3, 0, 0)),
 

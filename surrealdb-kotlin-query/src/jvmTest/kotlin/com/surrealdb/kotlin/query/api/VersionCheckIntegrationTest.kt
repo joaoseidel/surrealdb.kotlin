@@ -14,10 +14,19 @@ class VersionCheckIntegrationTest :
             defaultTestConfig = integrationTestConfig
 
             context("against a live server") {
-                should("support every feature the transport has, because 3.x and 4.x serve them all") {
+                should("support every feature the transport has, except the transaction options on 3.x") {
                     runBlocking {
                         Surreal(Surreal.Config(url = integrationEndpoint())).use { client ->
-                            Feature.entries.filter { client.supports(it) }.toSet() shouldBe client.features
+                            val missing =
+                                if (client.session().serverMajor() <
+                                    4
+                                ) {
+                                    setOf(Feature.TransactionOptions)
+                                } else {
+                                    emptySet()
+                                }
+
+                            Feature.entries.filter { client.supports(it) }.toSet() shouldBe client.features - missing
                         }
                     }
                 }

@@ -34,6 +34,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -93,6 +94,9 @@ internal class FakeSurrealServer(
 
     @Volatile
     var invalidAuthOnceMethod: String? = null
+
+    /** Answers a method with this `result` or `error` instead of the usual one. */
+    val scripted: MutableMap<String, JsonObject> = ConcurrentHashMap()
 
     /** Keeps the answer to an `attach` back until it completes. */
     @Volatile
@@ -222,6 +226,10 @@ internal class FakeSurrealServer(
             val result: JsonElement,
         ) : Outcome
 
+        data class Scripted(
+            val answer: JsonObject,
+        ) : Outcome
+
         data object Rejected : Outcome
 
         data object InvalidAuth : Outcome
@@ -251,9 +259,10 @@ internal class FakeSurrealServer(
         val outcome =
             when {
                 refused -> Outcome.InvalidAuth
+                method in scripted -> Outcome.Scripted(scripted.getValue(method))
                 method == "live" -> startLiveQuery(method, firstParam)
                 method == "query" -> runStatement(firstParam, params.getOrNull(1) as? JsonObject)
-                method == "begin" -> Outcome.Ok(JsonPrimitive("txn-${ids.incrementAndGet()}"))
+                method == "begin" -> Outcome.Ok(begun(params))
                 method == "sessions" -> Outcome.Ok(JsonArray(attached.map(::JsonPrimitive)))
                 method == "version" -> Outcome.Ok(JsonPrimitive(version))
                 method == "use" -> Outcome.Ok(selectedPair(params))
@@ -266,6 +275,10 @@ internal class FakeSurrealServer(
                 when (outcome) {
                     is Outcome.Ok -> {
                         put("result", outcome.result)
+                    }
+
+                    is Outcome.Scripted -> {
+                        outcome.answer.forEach { (key, value) -> put(key, value) }
                     }
 
                     Outcome.Rejected -> {
@@ -285,6 +298,11 @@ internal class FakeSurrealServer(
             }
 
         return json.encodeToString(JsonElement.serializer(), response)
+    }
+
+    private fun begun(params: JsonArray): JsonElement {
+        val id = JsonPrimitive("txn-${ids.incrementAndGet()}")
+        return if (params.isEmpty()) id else JsonObject(mapOf("id" to id, "isolation" to JsonPrimitive("snapshot")))
     }
 
     private fun selectedPair(params: JsonArray): JsonObject =

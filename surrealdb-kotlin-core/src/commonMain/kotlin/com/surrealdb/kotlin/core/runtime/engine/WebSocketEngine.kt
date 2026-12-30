@@ -71,6 +71,7 @@ internal class WebSocketEngine(
             Feature.LiveQueries,
             Feature.Sessions,
             Feature.Transactions,
+            Feature.TransactionOptions,
             Feature.RefreshTokens,
         )
 
