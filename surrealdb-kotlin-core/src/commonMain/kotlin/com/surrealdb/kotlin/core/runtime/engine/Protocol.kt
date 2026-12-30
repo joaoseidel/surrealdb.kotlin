@@ -3,6 +3,7 @@ package com.surrealdb.kotlin.core.runtime.engine
 import com.surrealdb.kotlin.core.api.live.LiveQuerySubscription
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlin.uuid.Uuid
 
 /**
  * The communication contract between the SDK and a SurrealDB datastore. Mirrors
@@ -18,6 +19,8 @@ internal interface Protocol {
     suspend fun ping(session: SessionSnapshot)
 
     suspend fun version(): String
+
+    suspend fun sessions(): Set<Uuid>
 
     /**
      * Sends `use [namespace, database]`. SurrealDB reads a JSON null as "clear

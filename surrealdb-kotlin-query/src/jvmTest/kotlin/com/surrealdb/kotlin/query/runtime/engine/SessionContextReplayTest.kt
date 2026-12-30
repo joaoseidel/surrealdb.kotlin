@@ -28,8 +28,6 @@ private const val TOKEN_B = "h.eyJJRCI6ImIifQ.s"
 
 private fun JsonObject.params(): JsonArray = this["params"]?.jsonArray ?: JsonArray(emptyList())
 
-private fun JsonObject.session(): String = this["session"]?.jsonPrimitive?.content.orEmpty()
-
 private fun List<JsonObject>.authenticatedAs(): Set<String> =
     filter { it.method() == "authenticate" }.map { it.params()[0].jsonPrimitive.content }.toSet()
 

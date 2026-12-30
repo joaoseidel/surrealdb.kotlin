@@ -103,6 +103,15 @@ class VersionCheckTest :
                     }
                 }
 
+                should("refuse to list sessions on a server without them, before asking for the list") {
+                    withVersion("surrealdb-2.7.0", versionCheck = false) { server, client, _ ->
+                        shouldThrow<SurrealFeatureNotSupportedException> { client.sessions() }
+                            .message!! shouldContain "Sessions needs SurrealDB 3.0.0 or later"
+
+                        server.methods() shouldContainExactly listOf("version")
+                    }
+                }
+
                 should("refuse any request on a server without sessions, which this transport is built on") {
                     withVersion("surrealdb-2.7.0", versionCheck = false) { server, _, db ->
                         shouldThrow<SurrealFeatureNotSupportedException> { db.ping() }

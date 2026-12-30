@@ -1,5 +1,6 @@
 package com.surrealdb.kotlin.core.api
 
+import com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException
 import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
 import com.surrealdb.kotlin.core.api.error.SurrealUnsupportedVersionException
 import com.surrealdb.kotlin.core.runtime.ConnectionController
@@ -7,6 +8,7 @@ import io.ktor.client.HttpClient
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.Json
+import kotlin.uuid.Uuid
 
 /**
  * A connection to SurrealDB.
@@ -62,8 +64,21 @@ public class Surreal private constructor(
      * Open a session on this connection. Sessions share the transport and
      * nothing else; each has its own namespace, database, auth token and
      * variables.
+     *
+     * Nothing is sent here. Over WebSocket the server learns of the session with
+     * its first request, and holds 255 of them per connection unless
+     * `SURREAL_WEBSOCKET_MAX_ATTACHED_SESSIONS` says otherwise. Past that the
+     * request fails with "Method not allowed", so close the ones you are done with.
      */
     public suspend fun session(): Session = Session(controller, controller.newSession())
+
+    /**
+     * Ask the server for the [Session.id] of every session it holds for this
+     * connection. A session is one of them from its first request until
+     * [closeSession], through a reconnect too. WebSocket only; over HTTP it throws
+     * [SurrealFeatureNotSupportedException] before anything is sent.
+     */
+    public suspend fun sessions(): Set<Uuid> = controller.sessions()
 
     /**
      * Discard a session, cancelling any token-renewal job it scheduled. Over

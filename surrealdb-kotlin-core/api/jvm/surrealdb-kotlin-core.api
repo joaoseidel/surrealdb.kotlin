@@ -230,6 +230,7 @@ public final class com/surrealdb/kotlin/core/api/Session : com/surrealdb/kotlin/
 	public final fun authenticate (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun database (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun exportSurql (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getId ()Lkotlin/uuid/Uuid;
 	public fun getJson ()Lkotlinx/serialization/json/Json;
 	public final fun importSurql (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun invalidate (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -268,6 +269,7 @@ public final class com/surrealdb/kotlin/core/api/Surreal : java/lang/AutoCloseab
 	public final fun getFeatures ()Ljava/util/Set;
 	public final fun health (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun session (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun sessions (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun supports (Lcom/surrealdb/kotlin/core/api/Feature;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 

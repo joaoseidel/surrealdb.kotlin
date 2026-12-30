@@ -28,6 +28,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlin.uuid.Uuid
 
 /**
  * Base for JSON-RPC transports. Translates each `Protocol` call into a
@@ -126,6 +127,11 @@ internal abstract class RpcEngine(
             throw SurrealProtocolException("version did not return a string (got $result)")
         }
     }
+
+    override suspend fun sessions(): Set<Uuid> =
+        throw SurrealFeatureNotSupportedException(
+            "Sessions are not supported by ${this::class.simpleName}; use a ws:// or wss:// URL",
+        )
 
     override suspend fun use(
         namespace: String?,

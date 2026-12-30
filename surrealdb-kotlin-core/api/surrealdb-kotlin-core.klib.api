@@ -752,6 +752,8 @@ final class com.surrealdb.kotlin.core.api/ReconnectConfig { // com.surrealdb.kot
 }
 
 final class com.surrealdb.kotlin.core.api/Session : com.surrealdb.kotlin.core.api.query/QueryContext { // com.surrealdb.kotlin.core.api/Session|null[0]
+    final val id // com.surrealdb.kotlin.core.api/Session.id|{}id[0]
+        final fun <get-id>(): kotlin.uuid/Uuid // com.surrealdb.kotlin.core.api/Session.id.<get-id>|<get-id>(){}[0]
     final val json // com.surrealdb.kotlin.core.api/Session.json|{}json[0]
         final fun <get-json>(): kotlinx.serialization.json/Json // com.surrealdb.kotlin.core.api/Session.json.<get-json>|<get-json>(){}[0]
 
@@ -802,6 +804,7 @@ final class com.surrealdb.kotlin.core.api/Surreal : kotlin/AutoCloseable { // co
     final suspend fun connect() // com.surrealdb.kotlin.core.api/Surreal.connect|connect(){}[0]
     final suspend fun health(): kotlin/Boolean // com.surrealdb.kotlin.core.api/Surreal.health|health(){}[0]
     final suspend fun session(): com.surrealdb.kotlin.core.api/Session // com.surrealdb.kotlin.core.api/Surreal.session|session(){}[0]
+    final suspend fun sessions(): kotlin.collections/Set<kotlin.uuid/Uuid> // com.surrealdb.kotlin.core.api/Surreal.sessions|sessions(){}[0]
     final suspend fun supports(com.surrealdb.kotlin.core.api/Feature): kotlin/Boolean // com.surrealdb.kotlin.core.api/Surreal.supports|supports(com.surrealdb.kotlin.core.api.Feature){}[0]
 
     final class Config { // com.surrealdb.kotlin.core.api/Surreal.Config|null[0]

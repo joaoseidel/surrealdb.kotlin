@@ -37,6 +37,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlin.time.Clock
+import kotlin.uuid.Uuid
 
 internal class MutableSessionState {
     var namespace: String? = null
@@ -163,6 +164,11 @@ internal class ConnectionController(
     suspend fun ping(sessionId: String): Unit = engine.ping(snapshot(sessionId))
 
     suspend fun version(): String = engine.version()
+
+    suspend fun sessions(): Set<Uuid> {
+        requireFeature(Feature.Sessions)
+        return engine.sessions()
+    }
 
     suspend fun use(
         sessionId: String,
