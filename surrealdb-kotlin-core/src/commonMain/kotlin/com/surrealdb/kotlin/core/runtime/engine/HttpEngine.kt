@@ -28,7 +28,6 @@ import io.ktor.http.isSuccess
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -49,16 +48,6 @@ internal class HttpEngine(
         if (started) return
         started = true
         publishEvent(ConnectionEvent.Connected)
-    }
-
-    override suspend fun query(
-        sql: String,
-        vars: JsonObject?,
-        session: SessionSnapshot,
-        txn: String?,
-    ): JsonElement {
-        val bound = (session.variables + vars.orEmpty()).takeIf { it.isNotEmpty() }?.let(::JsonObject)
-        return super.query(sql, bound, session, txn)
     }
 
     override suspend fun dispatch(

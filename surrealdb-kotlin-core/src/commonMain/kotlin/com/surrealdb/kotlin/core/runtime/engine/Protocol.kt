@@ -54,17 +54,6 @@ internal interface Protocol {
 
     suspend fun reset(session: SessionSnapshot): JsonElement
 
-    suspend fun set(
-        name: String,
-        value: JsonElement,
-        session: SessionSnapshot,
-    ): JsonElement
-
-    suspend fun unset(
-        name: String,
-        session: SessionSnapshot,
-    ): JsonElement
-
     suspend fun begin(session: SessionSnapshot): String
 
     suspend fun commit(

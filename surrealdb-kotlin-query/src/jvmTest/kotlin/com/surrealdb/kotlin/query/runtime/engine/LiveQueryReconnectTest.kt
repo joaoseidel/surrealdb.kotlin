@@ -13,6 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 
 class LiveQueryReconnectTest :
     ShouldSpec(
@@ -84,6 +85,28 @@ class LiveQueryReconnectTest :
                         server.issued[1].method shouldBe "query"
                         server.issued[1].target shouldBe "LIVE SELECT * FROM book"
                         events.single().queryId shouldBe queryId
+                        collector.cancel()
+                    }
+                }
+
+                should("be started again with the session variables it began with, or it would match nothing") {
+                    withServer { server, client, db ->
+                        db.`let`("wanted", "Dune")
+                        val collector =
+                            launch {
+                                db
+                                    .liveEvents<JsonElement>(
+                                        "SELECT * FROM book WHERE title = \$wanted",
+                                    ).collect { }
+                            }
+                        awaiting { client.activeLiveQueries.value.isNotEmpty() }
+                        db.`let`("wanted", "Emma")
+
+                        server.dropConnection()
+                        awaiting { server.issued.size == 2 }
+
+                        server.issued[1].bindings shouldBe server.issued[0].bindings
+                        server.issued[1].bindings?.get("wanted") shouldBe JsonPrimitive("Dune")
                         collector.cancel()
                     }
                 }

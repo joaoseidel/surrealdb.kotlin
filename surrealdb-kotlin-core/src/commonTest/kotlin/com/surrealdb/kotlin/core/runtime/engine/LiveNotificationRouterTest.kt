@@ -2,7 +2,6 @@ package com.surrealdb.kotlin.core.runtime.engine
 
 import com.surrealdb.kotlin.core.api.error.SurrealTransportException
 import com.surrealdb.kotlin.core.api.live.LiveNotification
-import com.surrealdb.kotlin.core.api.query.BoundQuery
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldBeEmpty
@@ -17,6 +16,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 private fun notification(
@@ -29,7 +29,7 @@ private fun notification(
 )
 
 private fun source(sql: String = "LIVE SELECT * FROM book") =
-    LiveQuerySource(LiveQuerySpec.Statement(BoundQuery().appendLiteral(sql))) {
+    LiveQuerySource(LiveQuerySpec.Statement(sql, JsonObject(emptyMap()))) {
         SessionSnapshot(token = null, namespace = "test", database = "test")
     }
 

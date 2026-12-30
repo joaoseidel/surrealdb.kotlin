@@ -246,42 +246,40 @@ class RpcMethodsTest :
             }
 
             context("session variables") {
-                should("send let with key and value as separate params") {
+                should("send nothing for let or unset, since a variable travels with each query") {
                     runTest {
                         val h = openRpcHarness()
 
-                        h.db.`let`("k", JsonPrimitive("v"))
+                        h.db.`let`("k", "v") shouldBe JsonNull
+                        h.db.unset("k") shouldBe JsonNull
 
-                        h.lastMethod shouldBe "let"
-                        h.param(0)?.jsonPrimitive?.content shouldBe "k"
-                        h.param(1)?.jsonPrimitive?.content shouldBe "v"
+                        h.lastMethod shouldBe null
                     }
                 }
 
                 should("encode the value by its Kotlin type, so a variable is bound without assembling JSON") {
                     runTest {
                         val h = openRpcHarness()
-
                         h.db.`let`("k", 18)
 
-                        h.param(1)?.jsonPrimitive?.content shouldBe "18"
-                        h.param(1)?.jsonPrimitive?.isString shouldBe false
+                        h.db.query(surqlTemplate { "RETURN \$k" })
+
+                        h.param(1)?.jsonObject?.get("k") shouldBe JsonPrimitive(18)
                     }
                 }
 
-                should("send unset with the key alone") {
+                should("stay on the session that bound them") {
                     runTest {
                         val h = openRpcHarness()
+                        h.db.`let`("k", "v")
 
-                        h.db.unset("k")
+                        h.client.session().query(surqlTemplate { "SELECT 1" })
 
-                        h.lastMethod shouldBe "unset"
                         h.paramCount() shouldBe 1
-                        h.param(0)?.jsonPrimitive?.content shouldBe "k"
                     }
                 }
 
-                should("carry a bound variable on every later query, since HTTP forgets the let") {
+                should("carry a bound variable on every later query") {
                     runTest {
                         val h = openRpcHarness()
                         h.db.`let`("tb", "person")
@@ -550,7 +548,7 @@ class RpcMethodsTest :
                         val h = openRpcHarness()
                         h.stubResult = """{"id":"1","result":null}"""
 
-                        h.db.unset("x").shouldBeInstanceOf<JsonNull>()
+                        h.db.invalidate().shouldBeInstanceOf<JsonNull>()
                     }
                 }
 
@@ -559,7 +557,7 @@ class RpcMethodsTest :
                         val h = openRpcHarness()
                         h.stubResult = """{"id":"1","result":[{"a":1},{"b":2}]}"""
 
-                        h.db.unset("x").jsonArray shouldHaveSize 2
+                        h.db.invalidate().jsonArray shouldHaveSize 2
                     }
                 }
 
@@ -569,7 +567,7 @@ class RpcMethodsTest :
                         h.stubResult = """{"result":{"ok":true}}"""
 
                         h.db
-                            .unset("x")
+                            .invalidate()
                             .jsonObject["ok"]
                             ?.jsonPrimitive
                             ?.content shouldBe "true"
