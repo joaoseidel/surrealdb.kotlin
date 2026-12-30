@@ -15,12 +15,19 @@ public data class ChunkJson(
     val tokenCount: Int? = null,
 )
 
+/** Where a page sits in its list. */
+@Serializable
+public data class PageMeta(
+    val hasMore: Boolean = false,
+    val nextCursor: String? = null,
+    /** How many rows match in all. The server sends it only when the request asks for a count. */
+    val totalSize: Long? = null,
+)
+
 @Serializable
 public data class ChunkPageJson(
     val chunks: List<ChunkJson> = emptyList(),
-    val page: Int = 0,
-    val pageSize: Int = 0,
-    val total: Int = 0,
+    val page: PageMeta? = null,
 )
 
 @Serializable
@@ -46,9 +53,7 @@ public data class DocumentJson(
 @Serializable
 public data class DocumentPageJson(
     val documents: List<DocumentJson> = emptyList(),
-    val page: Int = 0,
-    val pageSize: Int = 0,
-    val total: Int = 0,
+    val page: PageMeta? = null,
 )
 
 @Serializable
@@ -75,9 +80,7 @@ public data class KeywordJson(
 @Serializable
 public data class KeywordPageJson(
     val keywords: List<KeywordJson> = emptyList(),
-    val page: Int = 0,
-    val pageSize: Int = 0,
-    val total: Int = 0,
+    val page: PageMeta? = null,
 )
 
 @Serializable

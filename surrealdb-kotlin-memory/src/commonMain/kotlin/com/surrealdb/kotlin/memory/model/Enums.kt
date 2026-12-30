@@ -47,6 +47,10 @@ public enum class Tier(
     @SerialName("hybrid")
     HYBRID("hybrid"),
 
+    @SerialName("escalated")
+    ESCALATED("escalated"),
+
+    @Deprecated("The server sends ESCALATED instead.")
     @SerialName("full_context")
     FULL_CONTEXT("full_context"),
 }
@@ -69,6 +73,12 @@ public enum class ResultKind(
 
     @SerialName("section")
     SECTION("section"),
+
+    @SerialName("action")
+    ACTION("action"),
+
+    @SerialName("turn")
+    TURN("turn"),
 }
 
 @Serializable

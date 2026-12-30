@@ -123,7 +123,7 @@ public class KeywordsNamespace internal constructor(
                 ),
                 onBehalfOfHeader(onBehalfOf),
             )
-        return transport.json.decodeFromJsonElement(KeywordPageJson.serializer(), body!!)
+        return transport.decode(KeywordPageJson.serializer(), body)
     }
 
     public suspend fun search(
@@ -139,7 +139,7 @@ public class KeywordsNamespace internal constructor(
                 threshold?.let { put("threshold", it) }
             }
         val body = transport.post("$base/search", payload, onBehalfOfHeader(onBehalfOf))
-        return transport.json.decodeFromJsonElement(KeywordSearchResponseJson.serializer(), body!!)
+        return transport.decode(KeywordSearchResponseJson.serializer(), body)
     }
 
     public suspend fun get(
@@ -147,7 +147,7 @@ public class KeywordsNamespace internal constructor(
         onBehalfOf: String? = null,
     ): KeywordDetailJson {
         val body = transport.get("$base/${quotePath(normalised)}", headers = onBehalfOfHeader(onBehalfOf))
-        return transport.json.decodeFromJsonElement(KeywordDetailJson.serializer(), body!!)
+        return transport.decode(KeywordDetailJson.serializer(), body)
     }
 
     public suspend fun forDocument(
@@ -159,8 +159,8 @@ public class KeywordsNamespace internal constructor(
                 "$documentsBase/${quotePath(documentId)}/keywords",
                 headers = onBehalfOfHeader(onBehalfOf),
             ) ?: return emptyList()
-        return transport.json
-            .decodeFromJsonElement(DocumentKeywordsResponse.serializer(), body)
+        return transport
+            .decode(DocumentKeywordsResponse.serializer(), body)
             .keywords
     }
 }
@@ -191,17 +191,34 @@ public class DocumentsNamespace internal constructor(
                 fields = transport.uploadFields(title, source, scopes),
                 headers = onBehalfOfHeader(onBehalfOf),
             )
-        return transport.json.decodeFromJsonElement(UploadResponse.serializer(), body!!)
+        return transport.decode(UploadResponse.serializer(), body)
     }
 
-    /** Re-run the ingestion pipeline for an existing document. Maps to `PUT /{ctx}/documents/{id}`. */
+    /**
+     * Replace a document's file and run the ingestion pipeline on it again. Takes the
+     * same parts as [upload]. Maps to a multipart `PUT /{ctx}/documents/{id}`.
+     */
     public suspend fun reprocess(
         documentId: String,
+        file: ByteArray,
+        filename: String,
+        contentType: String? = null,
+        title: String? = null,
+        source: String? = null,
+        scopes: List<List<String>>? = null,
         onBehalfOf: String? = null,
     ): UploadResponse {
-        val body = transport.put("$base/${quotePath(documentId)}", headers = onBehalfOfHeader(onBehalfOf))
+        val body =
+            transport.putMultipart(
+                "$base/${quotePath(documentId)}",
+                file = file,
+                filename = filename,
+                mimeType = contentType,
+                fields = transport.uploadFields(title, source, scopes),
+                headers = onBehalfOfHeader(onBehalfOf),
+            )
         return body?.let {
-            transport.json.decodeFromJsonElement(UploadResponse.serializer(), it)
+            transport.decode(UploadResponse.serializer(), it)
         } ?: UploadResponse(
             contentHash = "",
             deduplicated = false,
@@ -215,7 +232,7 @@ public class DocumentsNamespace internal constructor(
         onBehalfOf: String? = null,
     ): DocumentJson {
         val body = transport.get("$base/${quotePath(documentId)}", headers = onBehalfOfHeader(onBehalfOf))
-        return transport.json.decodeFromJsonElement(DocumentJson.serializer(), body!!)
+        return transport.decode(DocumentJson.serializer(), body)
     }
 
     public suspend fun fetchRaw(
@@ -232,10 +249,10 @@ public class DocumentsNamespace internal constructor(
         val body =
             transport.get(
                 "$base/${quotePath(documentId)}/chunks",
-                mapOf("page" to page, "page_size" to pageSize),
+                mapOf("page" to page, "pageSize" to pageSize),
                 onBehalfOfHeader(onBehalfOf),
             )
-        return transport.json.decodeFromJsonElement(ChunkPageJson.serializer(), body!!)
+        return transport.decode(ChunkPageJson.serializer(), body)
     }
 
     public suspend fun list(
@@ -250,13 +267,13 @@ public class DocumentsNamespace internal constructor(
                 base,
                 mapOf(
                     "status" to status,
-                    "mime_type" to mimeType,
+                    "mimeType" to mimeType,
                     "page" to page,
-                    "page_size" to pageSize,
+                    "pageSize" to pageSize,
                 ),
                 onBehalfOfHeader(onBehalfOf),
             )
-        return transport.json.decodeFromJsonElement(DocumentPageJson.serializer(), body!!)
+        return transport.decode(DocumentPageJson.serializer(), body)
     }
 
     public suspend fun delete(
@@ -304,11 +321,11 @@ public class DocumentsNamespace internal constructor(
                 transport,
             )
         val body = transport.post("$base/query", payload, onBehalfOfHeader(onBehalfOf))
-        return transport.json.decodeFromJsonElement(QueryResponseJson.serializer(), body!!)
+        return transport.decode(QueryResponseJson.serializer(), body)
     }
 
     public suspend fun recomputeLinks(onBehalfOf: String? = null): RecomputeLinksResponse {
         val body = transport.post("$base/recompute-links", buildJsonObject {}, onBehalfOfHeader(onBehalfOf))
-        return transport.json.decodeFromJsonElement(RecomputeLinksResponse.serializer(), body!!)
+        return transport.decode(RecomputeLinksResponse.serializer(), body)
     }
 }
