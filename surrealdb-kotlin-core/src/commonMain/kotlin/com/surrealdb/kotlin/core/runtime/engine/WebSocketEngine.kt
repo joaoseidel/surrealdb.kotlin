@@ -28,20 +28,26 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
-import kotlin.concurrent.Volatile
 
 internal class WebSocketEngine(
     config: Surreal.Config,
@@ -58,19 +64,11 @@ internal class WebSocketEngine(
         )
 
     private val reconnect = ReconnectContext(config.reconnect)
-    private val stateMutex = Mutex()
-    private var wsSession: DefaultClientWebSocketSession? = null
+    private val startMutex = Mutex()
     private var connectLoopJob: Job? = null
     private var reissueJob: Job? = null
 
-    @Volatile
-    private var terminated = false
-
-    @Volatile
-    private var ready = false
-
-    // Pending RPC calls; buffered so they survive reconnects.
-    private val pendingRequests = mutableMapOf<String, BufferedCall>()
+    private val state = MutableStateFlow<State>(State.Connecting)
 
     private val live = LiveNotificationRouter()
     override val liveNotifications: SharedFlow<LiveNotification> = live.notifications
@@ -84,24 +82,69 @@ internal class WebSocketEngine(
         source: LiveQuerySource,
     ): Unit = live.track(liveQueryId, source)
 
-    // Tracks the session state actually applied to the current socket. Reset on
-    // each (re)connect so authenticate/use are re-sent.
-    private val contextMutex = Mutex()
-    private var appliedToken: String? = null
-    private var appliedNamespace: String? = null
-    private var appliedDatabase: String? = null
+    private sealed interface State {
+        data object Connecting : State
 
-    @Volatile
-    private var readyDeferred: CompletableDeferred<Unit> = CompletableDeferred()
+        class Open(
+            val connection: Connection,
+        ) : State
 
-    private data class BufferedCall(
-        val request: RpcRequest,
-        val deferred: CompletableDeferred<RpcResponse>,
-    )
+        class Closed(
+            val message: String,
+            val cause: Throwable? = null,
+        ) : State
+    }
+
+    private class ConnectionLost : Exception("The socket closed before the request was answered")
+
+    private class Connection(
+        private val socket: DefaultClientWebSocketSession,
+        private val codec: Codec,
+    ) {
+        val contextMutex = Mutex()
+        var appliedToken: String? = null
+        var appliedNamespace: String? = null
+        var appliedDatabase: String? = null
+
+        private val callsMutex = Mutex()
+        private val calls = mutableMapOf<String, CompletableDeferred<RpcResponse>>()
+        private var lost = false
+
+        suspend fun call(request: RpcRequest): RpcResponse {
+            val reply = CompletableDeferred<RpcResponse>()
+            callsMutex.withLock {
+                if (lost) throw ConnectionLost()
+                calls[request.id] = reply
+            }
+            return try {
+                runCatching { socket.send(Frame.Text(codec.encodeWsText(request))) }
+                reply.await()
+            } finally {
+                callsMutex.withLock { calls.remove(request.id) }
+            }
+        }
+
+        suspend fun answer(
+            requestId: String,
+            response: RpcResponse,
+        ) {
+            callsMutex.withLock { calls.remove(requestId) }?.complete(response)
+        }
+
+        suspend fun lose() {
+            callsMutex
+                .withLock {
+                    lost = true
+                    calls.values.toList().also { calls.clear() }
+                }.forEach { it.completeExceptionally(ConnectionLost()) }
+        }
+
+        suspend fun close(reason: CloseReason) = socket.close(reason)
+    }
 
     override suspend fun start() {
-        stateMutex.withLock {
-            if (connectLoopJob == null && !terminated) {
+        startMutex.withLock {
+            if (connectLoopJob == null && state.value !is State.Closed) {
                 connectLoopJob = scope.launch { connectLoop() }
             }
         }
@@ -110,11 +153,13 @@ internal class WebSocketEngine(
     override suspend fun dispatch(
         request: RpcRequest,
         session: SessionSnapshot,
-    ): RpcResponse {
-        awaitReady()
-        applyContext(session)
-        return sendBuffered(request)
-    }
+    ): RpcResponse =
+        withinRequestTimeout {
+            resending { connection ->
+                applyContext(connection, session)
+                connection.call(request)
+            }
+        }
 
     override suspend fun liveQuery(
         table: String,
@@ -123,20 +168,23 @@ internal class WebSocketEngine(
     ): LiveQuerySubscription {
         val spec = LiveQuerySpec.Table(table, diff)
 
-        awaitReady()
-        applyContext(session())
+        return withinRequestTimeout {
+            resending { connection ->
+                applyContext(connection, session())
 
-        return live.attributing {
-            val response = sendBuffered(requestFor(spec))
-            response.error?.let { throw mapRpcError(it) }
-            val id =
-                response.result?.jsonPrimitive?.content
-                    ?: throw SurrealProtocolException("Live query did not return a subscription id")
+                live.attributing {
+                    val response = connection.call(requestFor(spec))
+                    response.error?.let { throw mapRpcError(it) }
+                    val id =
+                        response.result?.jsonPrimitive?.content
+                            ?: throw SurrealProtocolException("Live query did not return a subscription id")
 
-            val events = live.register(id, LiveQuerySource(spec, session))
-            LiveQuerySubscription(id = id, events = events) {
-                runCatching { kill(id, session()) }
-                live.untrack(id)
+                    val events = live.register(id, LiveQuerySource(spec, session))
+                    LiveQuerySubscription(id = id, events = events) {
+                        runCatching { kill(id, session()) }
+                        live.untrack(id)
+                    }
+                }
             }
         }
     }
@@ -152,7 +200,7 @@ internal class WebSocketEngine(
 
     private suspend fun connectLoop() {
         try {
-            while (!terminated) {
+            while (state.value !is State.Closed) {
                 publishEvent(ConnectionEvent.Connecting)
                 var connected = false
                 val cause =
@@ -166,7 +214,7 @@ internal class WebSocketEngine(
                         }
                     }.exceptionOrNull()
 
-                if (terminated) return
+                if (state.value is State.Closed) return
                 if (connected) {
                     publishEvent(ConnectionEvent.Disconnected)
                 } else if (cause is CancellationException) {
@@ -178,7 +226,8 @@ internal class WebSocketEngine(
 
                 if (!reconnect.allowed) {
                     val message = if (connected) "WebSocket terminated" else "Failed to connect"
-                    failAllPending(SurrealTransportException(message, cause))
+                    stop(message, cause)
+                    live.closeAll(SurrealTransportException(message, cause))
                     return
                 }
 
@@ -187,63 +236,79 @@ internal class WebSocketEngine(
                 delay(delayMs)
             }
         } finally {
-            // Always release any awaitReady() callers so they don't hang.
-            terminated = true
-            ready = false
-            if (!readyDeferred.isCompleted) {
-                readyDeferred.completeExceptionally(SurrealTransportException("Engine terminated"))
-            }
+            stop("Engine has been closed")
         }
     }
 
-    private suspend fun serve(newSession: DefaultClientWebSocketSession) {
-        // Before anything is replayed onto the new socket, so a pass left over
-        // from the previous one cannot issue a second copy of a live query.
+    private suspend fun serve(socket: DefaultClientWebSocketSession) {
+        // Before anything is sent on the new socket, so a pass left over from the
+        // previous one cannot issue a second copy of a live query.
         reissueJob?.cancelAndJoin()
 
-        stateMutex.withLock { wsSession = newSession }
-        resetAppliedContext()
-        replayPending(newSession)
-
+        val connection = Connection(socket, codec)
         val lost = live.reissuable()
         publishEvent(ConnectionEvent.Connected)
-        ready = true
-        readyDeferred.complete(Unit)
+        moveUnlessClosed(State.Open(connection))
         reconnect.reset()
 
         // Launched rather than awaited: re-issuing sends RPCs whose replies only
         // arrive once this coroutine is inside readLoop.
-        reissueJob = scope.launch { reissueLiveQueries(lost) }
+        reissueJob = scope.launch { reissueLiveQueries(connection, lost) }
 
         try {
-            readLoop(newSession)
+            readLoop(socket, connection)
         } finally {
-            ready = false
-            readyDeferred = CompletableDeferred()
-            stateMutex.withLock { wsSession = null }
-            resetAppliedContext()
+            moveUnlessClosed(State.Connecting)
+            withContext(NonCancellable) { connection.lose() }
         }
     }
 
-    private suspend fun replayPending(socket: DefaultClientWebSocketSession) {
-        val calls = stateMutex.withLock { pendingRequests.values.toList() }
-        for (call in calls) {
-            runCatching { socket.send(Frame.Text(codec.encodeWsText(call.request))) }
+    private fun moveUnlessClosed(next: State): State = state.getAndUpdate { if (it is State.Closed) it else next }
+
+    private fun stop(
+        message: String,
+        cause: Throwable? = null,
+    ): State = moveUnlessClosed(State.Closed(message, cause))
+
+    private suspend fun openConnection(): Connection {
+        if (connectLoopJob == null) start()
+        val settled = state.first { it !is State.Connecting }
+        if (settled is State.Closed) throw SurrealTransportException(settled.message, settled.cause)
+        return (settled as State.Open).connection
+    }
+
+    private suspend fun <T> resending(block: suspend (Connection) -> T): T {
+        while (true) {
+            val connection = openConnection()
+            try {
+                return block(connection)
+            } catch (_: ConnectionLost) {
+                continue
+            }
         }
     }
 
-    private suspend fun reissueLiveQueries(lost: List<LiveNotificationRouter.TrackedLiveQuery>) {
+    private suspend fun <T> withinRequestTimeout(block: suspend () -> T): T =
+        withTimeout(config.requestTimeoutMillis) { block() }
+
+    private suspend fun reissueLiveQueries(
+        connection: Connection,
+        lost: List<LiveNotificationRouter.TrackedLiveQuery>,
+    ) {
         for (tracked in lost) {
             try {
-                applyContext(tracked.source.session())
-                live.attributing {
-                    val response = sendBuffered(requestFor(tracked.source.spec))
-                    response.error?.let { throw mapRpcError(it) }
-                    live.rebind(tracked.id, readSubscriptionId(tracked.source.spec, response))
+                withinRequestTimeout {
+                    applyContext(connection, tracked.source.session())
+                    live.attributing {
+                        val response = connection.call(requestFor(tracked.source.spec))
+                        response.error?.let { throw mapRpcError(it) }
+                        live.rebind(tracked.id, readSubscriptionId(tracked.source.spec, response))
+                    }
                 }
-            } catch (cause: CancellationException) {
-                throw cause
+            } catch (_: ConnectionLost) {
+                return
             } catch (cause: Throwable) {
+                currentCoroutineContext().ensureActive()
                 live.fail(
                     tracked.id,
                     SurrealLiveQueryException(
@@ -292,10 +357,13 @@ internal class WebSocketEngine(
             ?: throw SurrealProtocolException("Live query did not return a subscription id (got $result)")
     }
 
-    private suspend fun readLoop(activeSession: DefaultClientWebSocketSession) {
-        for (frame in activeSession.incoming) {
+    private suspend fun readLoop(
+        socket: DefaultClientWebSocketSession,
+        connection: Connection,
+    ) {
+        for (frame in socket.incoming) {
             when (frame) {
-                is Frame.Text -> routeIncoming(codec.decodeWsText(frame.readText()))
+                is Frame.Text -> routeIncoming(connection, codec.decodeWsText(frame.readText()))
                 is Frame.Close -> throw SurrealTransportException("WebSocket closed by server")
                 else -> Unit
             }
@@ -303,99 +371,48 @@ internal class WebSocketEngine(
         throw SurrealTransportException("WebSocket closed unexpectedly")
     }
 
-    private suspend fun routeIncoming(response: RpcResponse) {
+    private suspend fun routeIncoming(
+        connection: Connection,
+        response: RpcResponse,
+    ) {
         val responseId = response.id
         if (responseId != null) {
-            val pending = stateMutex.withLock { pendingRequests.remove(responseId) }
-            pending?.deferred?.complete(response)
+            connection.answer(responseId, response)
             return
         }
         parseLiveNotification(response)?.let { live.route(it) }
     }
 
-    private suspend fun sendBuffered(request: RpcRequest): RpcResponse {
-        val deferred = CompletableDeferred<RpcResponse>()
-        val call = BufferedCall(request, deferred)
-
-        val socket =
-            stateMutex.withLock {
-                pendingRequests[request.id] = call
-                wsSession
-            }
-
-        if (socket != null) {
-            runCatching { socket.send(Frame.Text(codec.encodeWsText(request))) }
-                .onFailure { /* will be replayed on reconnect */ }
-        }
-
-        return try {
-            withTimeout(config.requestTimeoutMillis) { deferred.await() }
-        } finally {
-            stateMutex.withLock { pendingRequests.remove(request.id) }
-        }
-    }
-
-    private suspend fun awaitReady() {
-        if (terminated) throw SurrealTransportException("Engine has been closed")
-        if (ready) return
-        if (connectLoopJob == null) start()
-        readyDeferred.await()
-    }
-
-    private suspend fun applyContext(snap: SessionSnapshot) {
+    private suspend fun applyContext(
+        connection: Connection,
+        session: SessionSnapshot,
+    ) = with(connection) {
         contextMutex.withLock {
-            if (snap.token != appliedToken) {
-                if (snap.token != null) {
-                    val r = sendBuffered(newRequest("authenticate", listOf(JsonPrimitive(snap.token))))
-                    r.error?.let { throw mapRpcError(it) }
+            if (session.token != appliedToken) {
+                if (session.token != null) {
+                    unwrap(call(newRequest("authenticate", listOf(JsonPrimitive(session.token)))))
                 }
-                appliedToken = snap.token
+                appliedToken = session.token
                 appliedNamespace = null
                 appliedDatabase = null
             }
-            if (snap.namespace != appliedNamespace || snap.database != appliedDatabase) {
-                if (snap.namespace != null) {
-                    val r = sendBuffered(useRequest(snap.namespace, snap.database))
-                    r.error?.let { throw mapRpcError(it) }
+            if (session.namespace != appliedNamespace || session.database != appliedDatabase) {
+                if (session.namespace != null) {
+                    unwrap(call(useRequest(session.namespace, session.database)))
                 }
-                appliedNamespace = snap.namespace
-                appliedDatabase = snap.database
+                appliedNamespace = session.namespace
+                appliedDatabase = session.database
             }
         }
     }
 
-    private fun resetAppliedContext() {
-        appliedToken = null
-        appliedNamespace = null
-        appliedDatabase = null
-    }
-
-    private suspend fun failAllPending(cause: SurrealTransportException) {
-        val pending =
-            stateMutex.withLock {
-                val calls = pendingRequests.values.toList()
-                pendingRequests.clear()
-                calls
-            }
-
-        pending.forEach { it.deferred.completeExceptionally(cause) }
-        live.closeAll(cause)
-    }
-
     override suspend fun close() {
-        terminated = true
+        val open = stop("Engine has been closed") as? State.Open
         reissueJob?.cancel()
-        val socket =
-            stateMutex.withLock {
-                pendingRequests.values.forEach {
-                    it.deferred.completeExceptionally(SurrealTransportException("Engine closed"))
-                }
-                pendingRequests.clear()
-                wsSession
-            }
+        open?.connection?.lose()
         live.closeAll()
         withTimeoutOrNull(config.requestTimeoutMillis) {
-            socket?.close(CloseReason(CloseReason.Codes.NORMAL, "Client closed"))
+            open?.connection?.close(CloseReason(CloseReason.Codes.NORMAL, "Client closed"))
         }
         connectLoopJob?.cancelAndJoin()
         publishEvent(ConnectionEvent.Disconnected)

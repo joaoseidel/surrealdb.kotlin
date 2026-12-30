@@ -15,8 +15,6 @@ import kotlinx.serialization.json.jsonPrimitive
 private const val TOKEN_A = "h.eyJJRCI6ImEifQ.s"
 private const val TOKEN_B = "h.eyJJRCI6ImIifQ.s"
 
-private fun JsonObject.method(): String = this["method"]?.jsonPrimitive?.content.orEmpty()
-
 private fun JsonObject.params(): JsonArray = this["params"]?.jsonArray ?: JsonArray(emptyList())
 
 private fun List<JsonObject>.uses(): List<JsonArray> = filter { it.method() == "use" }.map { it.params() }
