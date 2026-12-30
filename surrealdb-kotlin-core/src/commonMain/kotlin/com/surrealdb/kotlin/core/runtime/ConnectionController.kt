@@ -138,26 +138,26 @@ internal class ConnectionController(
     suspend fun signup(
         sessionId: String,
         params: JsonObject,
-    ): JsonElement = engine.signup(params, snapshot(sessionId))
+    ): JsonElement = engine.signup(params, withoutToken(sessionId))
 
     suspend fun signin(
         sessionId: String,
         params: JsonObject,
-    ): JsonElement = engine.signin(params, snapshot(sessionId))
+    ): JsonElement = engine.signin(params, withoutToken(sessionId))
 
     suspend fun authenticate(
         sessionId: String,
         token: String,
-    ): JsonElement = engine.authenticate(token, snapshot(sessionId))
+    ): JsonElement = engine.authenticate(token, withoutToken(sessionId))
 
     suspend fun refresh(
         sessionId: String,
         tokens: JsonObject,
-    ): JsonElement = engine.refresh(tokens, snapshot(sessionId).copy(token = null))
+    ): JsonElement = engine.refresh(tokens, withoutToken(sessionId))
 
-    suspend fun invalidate(sessionId: String): JsonElement = engine.invalidate(snapshot(sessionId))
+    suspend fun invalidate(sessionId: String): JsonElement = engine.invalidate(withoutToken(sessionId))
 
-    suspend fun reset(sessionId: String): JsonElement = engine.reset(snapshot(sessionId))
+    suspend fun reset(sessionId: String): JsonElement = engine.reset(withoutToken(sessionId))
 
     suspend fun query(
         sessionId: String,
@@ -250,6 +250,8 @@ internal class ConnectionController(
                 variables = s.variables.toMap(),
             )
         }
+
+    private suspend fun withoutToken(sessionId: String): SessionSnapshot = snapshot(sessionId).copy(token = null)
 
     /**
      * The namespace and database the session's token was issued for, or null

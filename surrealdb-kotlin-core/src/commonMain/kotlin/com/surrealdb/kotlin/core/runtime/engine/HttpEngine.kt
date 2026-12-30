@@ -68,14 +68,7 @@ internal class HttpEngine(
                 setBody(payload)
             }
 
-        val bytes = response.body<ByteArray>()
-        if (!response.status.isSuccess()) {
-            throw SurrealTransportException(
-                "SurrealDB request failed with HTTP ${response.status.value}: ${bytes.decodeToString()}",
-            )
-        }
-
-        return codec.decodeHttpPayload(bytes)
+        return codec.decodeHttpPayload(response.bytesOrThrow())
     }
 
     override suspend fun exportSurql(session: SessionSnapshot): String {
