@@ -34,6 +34,8 @@ internal interface Engine : Protocol {
         source: LiveQuerySource,
     )
 
+    fun publishEvent(event: ConnectionEvent)
+
     suspend fun start()
 
     suspend fun close()

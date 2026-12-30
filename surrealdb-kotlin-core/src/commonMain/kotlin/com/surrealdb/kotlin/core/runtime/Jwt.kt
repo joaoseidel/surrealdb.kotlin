@@ -40,6 +40,15 @@ internal fun parseJwtExpiryMillis(token: String): Long? =
         ?.longOrNull
         ?.let { it * 1000 }
 
+internal fun renewalDelayMillis(
+    remainingMillis: Long,
+    leadMillis: Long,
+): Long =
+    (if (remainingMillis > leadMillis) remainingMillis - leadMillis else remainingMillis / 2)
+        .coerceAtLeast(MIN_RENEWAL_DELAY_MILLIS)
+
+private const val MIN_RENEWAL_DELAY_MILLIS = 1_000L
+
 /**
  * The namespace and database a SurrealDB token was issued for. SurrealDB
  * writes them as `NS` and `DB`; a token minted elsewhere for an access method

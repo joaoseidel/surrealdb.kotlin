@@ -118,5 +118,19 @@ class JwtTest :
                     jwtNamespaceAndDatabase(jwt("""{"NS":{"nested":true},"DB":7}""")) shouldBe (null to null)
                 }
             }
+
+            context("renewalDelayMillis") {
+                should("wait until the lead time before the token expires") {
+                    renewalDelayMillis(remainingMillis = 600_000, leadMillis = 60_000) shouldBe 540_000
+                }
+
+                should("renew a token shorter than the lead time halfway, so it is not renewed without pause") {
+                    renewalDelayMillis(remainingMillis = 10_000, leadMillis = 60_000) shouldBe 5_000
+                }
+
+                should("wait a second for a token that has expired, in case the server's clock is behind") {
+                    renewalDelayMillis(remainingMillis = -5_000, leadMillis = 60_000) shouldBe 1_000
+                }
+            }
         },
     )
