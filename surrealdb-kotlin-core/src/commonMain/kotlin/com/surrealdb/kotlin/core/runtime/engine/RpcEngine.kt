@@ -63,7 +63,7 @@ internal abstract class RpcEngine(
         source: LiveQuerySource,
     ): Unit = Unit
 
-    protected fun publishEvent(event: ConnectionEvent) {
+    final override fun publishEvent(event: ConnectionEvent) {
         _events.tryEmit(event)
     }
 
@@ -129,6 +129,11 @@ internal abstract class RpcEngine(
         token: String,
         session: SessionSnapshot,
     ): JsonElement = unwrap(dispatch(newRequest("authenticate", listOf(JsonPrimitive(token))), session))
+
+    override suspend fun refresh(
+        tokens: JsonObject,
+        session: SessionSnapshot,
+    ): JsonElement = unwrap(dispatch(newRequest("refresh", listOf(tokens)), session))
 
     override suspend fun invalidate(session: SessionSnapshot): JsonElement =
         unwrap(dispatch(newRequest("invalidate", emptyList()), session))

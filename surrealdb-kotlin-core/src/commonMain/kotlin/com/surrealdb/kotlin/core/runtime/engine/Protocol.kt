@@ -45,6 +45,11 @@ internal interface Protocol {
         session: SessionSnapshot,
     ): JsonElement
 
+    suspend fun refresh(
+        tokens: JsonObject,
+        session: SessionSnapshot,
+    ): JsonElement
+
     suspend fun invalidate(session: SessionSnapshot): JsonElement
 
     suspend fun reset(session: SessionSnapshot): JsonElement

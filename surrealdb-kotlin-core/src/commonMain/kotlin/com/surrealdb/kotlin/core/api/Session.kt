@@ -4,6 +4,7 @@ import com.surrealdb.kotlin.core.api.data.LiveQueryFilter
 import com.surrealdb.kotlin.core.api.data.LiveQueryTarget
 import com.surrealdb.kotlin.core.api.data.Row
 import com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException
+import com.surrealdb.kotlin.core.api.error.SurrealProtocolException
 import com.surrealdb.kotlin.core.api.error.SurrealRpcException
 import com.surrealdb.kotlin.core.api.live.LiveMode
 import com.surrealdb.kotlin.core.api.live.LiveQueryEvent
@@ -20,10 +21,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import kotlinx.serialization.serializer
 
 /**
@@ -177,8 +180,7 @@ public class Session internal constructor(
 
     public suspend fun authenticate(token: String): JsonElement {
         val result = withAutoAuthRetry { controller.authenticate(sessionId, token) }
-        controller.update(sessionId) { accessToken = token }
-        scheduleRenewalIfPossible()
+        holdTokens(AuthTokens(token, null))
         return result
     }
 
@@ -348,10 +350,13 @@ public class Session internal constructor(
     public inline fun <reified T> decode(element: JsonElement): T = json.decodeFromJsonElement(element)
 
     private suspend fun applyTokenResult(result: JsonElement) {
-        val tokens = result.asAuthTokensOrNull() ?: return
+        holdTokens(result.asAuthTokensOrNull() ?: return)
+    }
+
+    private suspend fun holdTokens(tokens: AuthTokens) {
         controller.update(sessionId) {
             accessToken = tokens.accessToken
-            tokens.refreshToken?.let { refreshToken = it }
+            refreshToken = tokens.refreshToken
         }
         scheduleRenewalIfPossible()
     }
@@ -368,22 +373,20 @@ public class Session internal constructor(
     }
 
     private suspend fun renewToken() {
-        var refresh: String? = null
-        controller.update(sessionId) { refresh = refreshToken }
-        val rt = refresh ?: return
+        var held: AuthTokens? = null
+        controller.update(sessionId) { held = accessToken?.let { AuthTokens(it, refreshToken) } }
+        val access = held?.accessToken ?: return
+        val refresh = held?.refreshToken ?: return
 
-        // SurrealDB v2 refresh-token RPC: { rt: <refresh_token> } via signin
-        val params =
-            kotlinx.serialization.json.buildJsonObject {
-                put("rt", kotlinx.serialization.json.JsonPrimitive(rt))
-            }
-        val result = runCatching { controller.signin(sessionId, params) }.getOrNull() ?: return
-        val tokens = result.asAuthTokensOrNull() ?: return
-        controller.update(sessionId) {
-            accessToken = tokens.accessToken
-            tokens.refreshToken?.let { refreshToken = it }
-        }
-        scheduleRenewalIfPossible()
+        val result =
+            controller.refresh(
+                sessionId,
+                buildJsonObject {
+                    put("access", access)
+                    put("refresh", refresh)
+                },
+            )
+        holdTokens(result.asAuthTokensOrNull() ?: throw SurrealProtocolException("refresh did not return a token"))
     }
 
     private suspend fun <T> withAutoAuthRetry(
@@ -409,8 +412,7 @@ public class Session internal constructor(
 
             is Credentials.Token -> {
                 controller.authenticate(sessionId, authInput.token)
-                controller.update(sessionId) { accessToken = authInput.token }
-                scheduleRenewalIfPossible()
+                holdTokens(AuthTokens(authInput.token, null))
             }
         }
     }

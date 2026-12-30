@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -127,6 +128,11 @@ internal class ConnectionController(
         sessionId: String,
         token: String,
     ): JsonElement = engine.authenticate(token, snapshot(sessionId))
+
+    suspend fun refresh(
+        sessionId: String,
+        tokens: kotlinx.serialization.json.JsonObject,
+    ): JsonElement = engine.refresh(tokens, snapshot(sessionId).copy(token = null))
 
     suspend fun invalidate(sessionId: String): JsonElement = engine.invalidate(snapshot(sessionId))
 
@@ -259,13 +265,17 @@ internal class ConnectionController(
             s.renewalJob?.cancel()
             val token = s.accessToken ?: return@withLock
             val expiryMs = parseJwtExpiryMillis(token) ?: return@withLock
-            val now = Clock.System.now().toEpochMilliseconds()
-            val fireAt = expiryMs - config.tokenRenewalLeadMillis
-            val delayMs = (fireAt - now).coerceAtLeast(0)
+            val remainingMs = expiryMs - Clock.System.now().toEpochMilliseconds()
+            val delayMs = renewalDelayMillis(remainingMs, config.tokenRenewalLeadMillis)
             s.renewalJob =
                 scope.launch {
                     kotlinx.coroutines.delay(delayMs)
-                    runCatching { onRenew() }
+                    try {
+                        onRenew()
+                    } catch (cause: Throwable) {
+                        ensureActive()
+                        engine.publishEvent(ConnectionEvent.Error(cause))
+                    }
                 }
         }
     }

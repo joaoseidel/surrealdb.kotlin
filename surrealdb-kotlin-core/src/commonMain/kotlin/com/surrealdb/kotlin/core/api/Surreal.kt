@@ -71,7 +71,9 @@ public class Surreal private constructor(
         val reconnect: ReconnectConfig = ReconnectConfig(),
         /**
          * Schedule automatic JWT renewal this many milliseconds before the access
-         * token's `exp` claim. Ignored when no refresh token is available.
+         * token's `exp` claim, or halfway through what is left of a token that lives
+         * no longer than this. Ignored when no refresh token is available. A renewal
+         * that fails is published as [ConnectionEvent.Error].
          */
         val tokenRenewalLeadMillis: Long = 60_000,
         /**
