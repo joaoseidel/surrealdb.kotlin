@@ -115,6 +115,33 @@ class WriteBuilderIntegrationTest :
                 }
             }
 
+            context("a delete") {
+                should("answer with the record it deleted, since nothing else can read it any more") {
+                    onServer { db ->
+                        db.create(Books["gone"]).set { it[title] = "Gone" }.await()
+
+                        db.delete(Books["gone"]).theRecord()[Books.title] shouldBe "Gone"
+
+                        db.select(Books["gone"]).await().shouldBeEmpty()
+                    }
+                }
+
+                should("answer with every record a table delete removed") {
+                    onServer { db ->
+                        db.create(Books["one"]).set { it[title] = "One" }.await()
+                        db.create(Books["two"]).set { it[title] = "Two" }.await()
+
+                        db.delete(Books).await().map { it[Books.title] } shouldBe listOf("One", "Two")
+                    }
+                }
+
+                should("answer with nothing when the record does not exist") {
+                    onServer { db ->
+                        db.delete(Books["absent"]).await().shouldBeEmpty()
+                    }
+                }
+            }
+
             context("a dotted path") {
                 should("build the missing parent object rather than failing") {
                     onServer { db ->

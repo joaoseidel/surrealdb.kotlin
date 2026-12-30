@@ -7,14 +7,15 @@ import com.surrealdb.kotlin.query.api.data.Condition
 import com.surrealdb.kotlin.query.api.data.Table
 
 /**
- * Builder for `DELETE` queries.
+ * Builder for `DELETE` queries. Answers with the records it deleted, `RETURN BEFORE`,
+ * unless [returnMode] says otherwise.
  */
 public class DeleteQuery<S : Table> internal constructor(
     context: QueryContext,
     private val schema: S,
     private val what: Target,
     private val cond: Condition? = null,
-    private val returnMode: ReturnMode? = null,
+    private val returnMode: ReturnMode = ReturnMode.Before,
     private val forceOnly: Boolean = false,
 ) : Query(context) {
     public fun where(build: S.() -> Condition): DeleteQuery<S> = copy(cond = schema.build())
@@ -36,13 +37,13 @@ public class DeleteQuery<S : Table> internal constructor(
             q.appendLiteral(" WHERE ")
             q.appendCondition(it)
         }
-        returnMode?.render(q)
+        returnMode.render(q)
         return q
     }
 
     private fun copy(
         cond: Condition? = this.cond,
-        returnMode: ReturnMode? = this.returnMode,
+        returnMode: ReturnMode = this.returnMode,
         forceOnly: Boolean = this.forceOnly,
     ): DeleteQuery<S> = DeleteQuery(context, schema, what, cond, returnMode, forceOnly)
 }
