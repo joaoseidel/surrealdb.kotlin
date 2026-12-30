@@ -14,15 +14,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.time.Instant
 import kotlin.uuid.Uuid
 
-/**
- * Write [value] as SurrealQL. What JSON carries is bound as it is, and a kind
- * JSON has no form for is named by the function that builds it around a bound
- * part: SurrealDB reads a bound string as text or guesses at it, and a cast
- * would stop SurrealDB 3.x from using an index.
- *
- * Conditions, assignments, function arguments and `surqlTemplate` all come
- * through here, so a value is spelled the same in each.
- */
 internal fun renderValue(
     value: Any?,
     literal: (String) -> Unit,
@@ -104,11 +95,6 @@ internal fun Any?.holdsNoJsonForm(): Boolean =
         else -> false
     }
 
-/**
- * Write [target] as the SurrealQL expression naming it. Every statement and
- * condition that names a target renders it here, so what `select` and `delete`
- * point at is described in exactly one place.
- */
 internal fun renderTarget(
     target: Target,
     literal: (String) -> Unit,

@@ -11,8 +11,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * `"a:b"` becomes the key `b`, `"other:1"` the integer `1`, and a string
  * shaped like a uuid becomes a uuid. `type::string` and `type::uuid` say which
  * key is meant. A `<string>` cast says it too, but SurrealDB 3.x does not use
- * an index for a condition holding a cast. An integer, array or object arrives
- * over JSON as itself.
+ * an index for a condition holding a cast.
  */
 internal fun RecordKey.render(
     literal: (String) -> Unit,

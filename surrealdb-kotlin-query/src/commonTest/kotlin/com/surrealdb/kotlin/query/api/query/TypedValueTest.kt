@@ -40,32 +40,30 @@ private object Landmarks : Table("landmark") {
 private val context = RecordingContext()
 private val PLACEHOLDER = Regex("[$]_[0-9]+")
 
-/**
- * How [value] is written by `set { }`, `where { }`, a function argument and
- * `surqlTemplate`, in that order, with `?` for each bound parameter.
- */
 private inline fun <reified V> spellings(
     field: Field<V>,
     value: V,
-): List<String> =
-    listOf(
-        context
-            .update(Landmarks)
-            .set { it[field] = value }
-            .compile()
-            .surql
-            .substringAfter(" SET $field = "),
-        with(Landmarks) { field eq value }.toSurQL().surql.removeSurrounding("($field = ", ")"),
-        context
-            .run("fn::seen")
-            .args(value)
-            .compile()
-            .surql
-            .removeSurrounding("fn::seen(", ")"),
-        surqlTemplate { bind(value) }.surql,
-    ).map { PLACEHOLDER.replace(it, "?") }
+): Map<String, String> =
+    mapOf(
+        "set" to
+            context
+                .update(Landmarks)
+                .set { it[field] = value }
+                .compile()
+                .surql
+                .substringAfter(" SET $field = "),
+        "where" to with(Landmarks) { field eq value }.toSurQL().surql.removeSurrounding("($field = ", ")"),
+        "args" to
+            context
+                .run("fn::seen")
+                .args(value)
+                .compile()
+                .surql
+                .removeSurrounding("fn::seen(", ")"),
+        "template" to surqlTemplate { bind(value) }.surql,
+    ).mapValues { (_, surql) -> PLACEHOLDER.replace(surql, "?") }
 
-private infix fun List<String>.shouldAllBe(surql: String) = this shouldBe List(4) { surql }
+private infix fun Map<String, String>.shouldAllBe(surql: String) = this shouldBe mapValues { surql }
 
 class TypedValueTest :
     ShouldSpec(

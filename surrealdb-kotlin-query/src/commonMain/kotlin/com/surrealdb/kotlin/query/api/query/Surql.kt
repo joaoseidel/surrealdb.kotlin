@@ -65,11 +65,6 @@ private fun BoundQuery.appendProjection(projection: Projection) {
     appendLiteral(if (projection.holdsAnIndex) "$path AS ${escapeIdent(path)}" else path)
 }
 
-/**
- * Append [value], which is the value path: expression operands and function
- * arguments, where anything bindable is legitimate. A statement's target goes
- * through [appendTarget] instead.
- */
 internal fun BoundQuery.appendValue(value: Any?): BoundQuery =
     apply {
         renderValue(value, ::appendLiteral, ::bind)

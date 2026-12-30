@@ -15,9 +15,7 @@ private val zara = RecordKey.Text("zara")
 
 /**
  * SurrealDB v3 refuses a parameter where it expects a record-id key, so the
- * literal form `tb:$start..$end` does not parse. A function names the kind of
- * a bound because a cast binds to the whole range: `<string> $a..<string> $b`
- * matches nothing and `<int> $a..<int> $b` fails to cast `-10..2`.
+ * literal form `tb:$start..$end` does not parse.
  */
 class RecordIdRangeTest :
     ShouldSpec(

@@ -141,10 +141,9 @@ internal fun parseRecordId(text: String): RecordId {
     return RecordId(table, key)
 }
 
-/** Reads SurrealQL's own spelling of a value. [what] names it in a failure. */
 internal class SurqlReader(
     private val text: String,
-    private val what: String = "record id",
+    private val expectedKind: String = "record id",
 ) {
     private var at = 0
 
@@ -216,7 +215,7 @@ internal class SurqlReader(
                 startsQuoted('f') -> {
                     val quote = text[++at]
                     val bucket = readQuoted(':')
-                    if (text.getOrNull(at) != '/') throw SerializationException("Expected '/' in $what '$text'")
+                    if (text.getOrNull(at) != '/') throw SerializationException("Expected '/' in $expectedKind '$text'")
                     FileRef(bucket, "/" + readQuoted(quote))
                 }
 
@@ -263,17 +262,17 @@ internal class SurqlReader(
 
     private fun readString(): String {
         val quote = text.getOrNull(at)
-        if (quote != '\'' && quote != '"') throw SerializationException("Expected a string in $what '$text'")
+        if (quote != '\'' && quote != '"') throw SerializationException("Expected a string in $expectedKind '$text'")
         return readQuoted(quote)
     }
 
     private fun expect(char: Char) {
-        if (text.getOrNull(at) != char) throw SerializationException("Expected '$char' in $what '$text'")
+        if (text.getOrNull(at) != char) throw SerializationException("Expected '$char' in $expectedKind '$text'")
         at++
     }
 
     fun expectEnd() {
-        if (at != text.length) throw SerializationException("Trailing text after the end of $what '$text'")
+        if (at != text.length) throw SerializationException("Trailing text after the end of $expectedKind '$text'")
     }
 
     private fun startsUuid(): Boolean = startsQuoted('u')
@@ -287,7 +286,7 @@ internal class SurqlReader(
         return try {
             kotlin.uuid.Uuid.parse(raw)
         } catch (e: IllegalArgumentException) {
-            throw SerializationException("Expected a uuid key in $what '$text'", e)
+            throw SerializationException("Expected a uuid key in $expectedKind '$text'", e)
         }
     }
 
@@ -312,12 +311,12 @@ internal class SurqlReader(
                 }
             }
         }
-        throw SerializationException("Unterminated $quote in $what '$text'")
+        throw SerializationException("Unterminated $quote in $expectedKind '$text'")
     }
 
     private fun readAngleQuoted(): String {
         val close = text.indexOf('⟩', at)
-        if (close < 0) throw SerializationException("Unterminated ⟨ in $what '$text'")
+        if (close < 0) throw SerializationException("Unterminated ⟨ in $expectedKind '$text'")
         return text.substring(at + 1, close).also { at = close + 1 }
     }
 
@@ -343,7 +342,7 @@ internal class SurqlReader(
                 }
 
                 else -> {
-                    throw SerializationException("Unterminated [ in $what '$text'")
+                    throw SerializationException("Unterminated [ in $expectedKind '$text'")
                 }
             }
             skipSpace()
@@ -369,7 +368,7 @@ internal class SurqlReader(
             if (text.getOrNull(at) !=
                 ':'
             ) {
-                throw SerializationException("Expected ':' after '$name' in $what '$text'")
+                throw SerializationException("Expected ':' after '$name' in $expectedKind '$text'")
             }
             at++
             fields[name] = readValue()
@@ -385,7 +384,7 @@ internal class SurqlReader(
                 }
 
                 else -> {
-                    throw SerializationException("Unterminated { in $what '$text'")
+                    throw SerializationException("Unterminated { in $expectedKind '$text'")
                 }
             }
             skipSpace()
@@ -396,7 +395,7 @@ internal class SurqlReader(
         skipSpace()
         return when {
             at >= text.length -> {
-                throw SerializationException("Unterminated key in $what '$text'")
+                throw SerializationException("Unterminated key in $expectedKind '$text'")
             }
 
             text[at] == '\'' || text[at] == '"' -> {
@@ -452,7 +451,7 @@ internal class SurqlReader(
 
     private fun String.toBareElement(): JsonElement =
         when {
-            isEmpty() -> throw SerializationException("Empty element in $what '$text'")
+            isEmpty() -> throw SerializationException("Empty element in $expectedKind '$text'")
             this == "true" -> JsonPrimitive(true)
             this == "false" -> JsonPrimitive(false)
             this == "NULL" || this == "NONE" -> JsonNull

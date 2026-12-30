@@ -59,12 +59,6 @@ public class Assignments internal constructor(
     public inline operator fun <reified E> get(field: Field<List<E>>): ArrayField<E> =
         ArrayField(this, field) { element -> encode(element) }
 
-    /**
-     * A value the renderer names is kept as it is, so a link still renders as
-     * `type::record(…)` and a datetime as `type::datetime(…)`. Everything else
-     * is encoded with the context's [Json], which is what lets a composite be
-     * assigned without the field carrying a serializer.
-     */
     @PublishedApi
     internal inline fun <reified V> encode(value: V): Any? =
         when (value) {
