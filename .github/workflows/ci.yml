@@ -102,7 +102,7 @@ jobs:
         uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
 
   jvm:
-    name: jvm (${{ matrix.surrealdb }})
+    name: jvm (${{ matrix.surrealdb }}, ${{ matrix.scheme }})
     runs-on: ubuntu-latest
     # A green run against a floating tag changes meaning whenever SurrealDB
     # publishes, without a commit here. The pinned versions, the newest 3.x and
@@ -115,14 +115,20 @@ jobs:
       matrix:
         include:
           - surrealdb: "surrealdb/surrealdb:v3.2.4"
+            scheme: http
             blocking: true
           - surrealdb: "surrealdb/surrealdb:v4.1.5"
+            scheme: http
+            blocking: true
+          - surrealdb: "surrealdb/surrealdb:v4.1.5"
+            scheme: ws
             blocking: true
           - surrealdb: "surrealdb/surrealdb:latest"
+            scheme: http
             blocking: false
     env:
       SURREAL_RUN_INTEGRATION: "true"
-      SURREAL_JVM_ENDPOINT: "http://127.0.0.1:8000"
+      SURREAL_JVM_ENDPOINT: "${{ matrix.scheme }}://127.0.0.1:8000"
       SURREALDB_IMAGE: ${{ matrix.surrealdb }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -140,7 +146,7 @@ jobs:
         run: |
           docker run -d --name surrealdb -p 8000:8000 "$SURREALDB_IMAGE" start --user root --pass root memory
           for i in {1..20}; do
-            if curl -fsS "$SURREAL_JVM_ENDPOINT/health" > /dev/null; then
+            if curl -fsS http://127.0.0.1:8000/health > /dev/null; then
               exit 0
             fi
             sleep 1
