@@ -15,6 +15,7 @@ import io.ktor.websocket.DefaultWebSocketSession
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -91,6 +92,10 @@ internal class FakeSurrealServer(
     @Volatile
     var invalidAuthOnceMethod: String? = null
 
+    /** Keeps the answer to an `attach` back until it completes. */
+    @Volatile
+    var attachGate: CompletableDeferred<Unit>? = null
+
     private val server =
         embeddedServer(CIO, port = 0) {
             install(WebSockets)
@@ -101,6 +106,7 @@ internal class FakeSurrealServer(
                     for (frame in incoming) {
                         if (frame is Frame.Text) {
                             val response = reply(frame.readText())
+                            if (received.last().method() == "attach") attachGate?.await()
                             announce()
                             if (received.last().method() != unansweredMethod) send(Frame.Text(response))
                         }

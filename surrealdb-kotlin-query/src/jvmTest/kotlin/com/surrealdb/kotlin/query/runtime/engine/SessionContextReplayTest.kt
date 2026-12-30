@@ -7,6 +7,12 @@ import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -132,6 +138,44 @@ class SessionContextReplayTest :
                         }
                         server.received.last().method() shouldBe "detach"
                         client.activeLiveQueries.value shouldBe setOf(running.id)
+                    }
+                }
+
+                should("be dropped by the server even while it is attaching, rather than outlive its close") {
+                    withServer { server, client, db ->
+                        db.ping()
+                        val closed = client.session()
+                        val attached = CompletableDeferred<Unit>()
+                        server.attachGate = attached
+                        val ping = async(Dispatchers.IO) { runCatching { closed.ping() } }
+                        awaiting { server.received.count { it.method() == "attach" } == 2 }
+
+                        val closing = launch(Dispatchers.IO) { client.closeSession(closed) }
+                        delay(50)
+                        attached.complete(Unit)
+
+                        withTimeout(PATIENCE_MILLIS) {
+                            closing.join()
+                            ping.await()
+                        }
+                        server.received.count { it.method() == "detach" } shouldBe 1
+                    }
+                }
+
+                should("be dropped by the server after the call that was attaching it was cancelled") {
+                    withServer { server, client, db ->
+                        db.ping()
+                        val closed = client.session()
+                        val attached = CompletableDeferred<Unit>()
+                        server.attachGate = attached
+                        val ping = launch(Dispatchers.IO) { closed.ping() }
+                        awaiting { server.received.count { it.method() == "attach" } == 2 }
+
+                        ping.cancelAndJoin()
+                        attached.complete(Unit)
+                        client.closeSession(closed)
+
+                        server.received.count { it.method() == "detach" } shouldBe 1
                     }
                 }
 
