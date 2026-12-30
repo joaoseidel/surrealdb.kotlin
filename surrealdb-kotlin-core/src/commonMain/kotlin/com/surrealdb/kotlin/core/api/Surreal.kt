@@ -68,6 +68,12 @@ public class Surreal private constructor(
         val credentialProvider: (suspend () -> Credentials?)? = null,
         val httpClientFactory: ((Config) -> HttpClient)? = null,
         val requestTimeoutMillis: Long = 30_000,
+        /**
+         * How a dropped WebSocket is opened again. A request still waiting for its
+         * answer is sent again on the new socket, after its session's token,
+         * namespace and database. The server may have run it before the socket
+         * dropped, so a write can run twice.
+         */
         val reconnect: ReconnectConfig = ReconnectConfig(),
         /**
          * Schedule automatic JWT renewal this many milliseconds before the access

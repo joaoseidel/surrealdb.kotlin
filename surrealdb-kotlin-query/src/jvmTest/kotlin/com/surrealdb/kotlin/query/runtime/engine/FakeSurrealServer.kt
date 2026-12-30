@@ -81,6 +81,9 @@ internal class FakeSurrealServer(
     @Volatile
     private var socket: DefaultWebSocketSession? = null
 
+    @Volatile
+    var unansweredMethod: String? = null
+
     private val server =
         embeddedServer(CIO, port = 0) {
             install(WebSockets)
@@ -92,7 +95,7 @@ internal class FakeSurrealServer(
                         if (frame is Frame.Text) {
                             val response = reply(frame.readText())
                             announce()
-                            send(Frame.Text(response))
+                            if (received.last().method() != unansweredMethod) send(Frame.Text(response))
                         }
                     }
                 }
@@ -214,7 +217,7 @@ internal class FakeSurrealServer(
         val firstParam =
             params
                 .firstOrNull()
-                ?.jsonPrimitive
+                .let { it as? JsonPrimitive }
                 ?.content
                 .orEmpty()
 
@@ -296,6 +299,8 @@ internal class FakeSurrealServer(
     }
 }
 
+internal fun JsonObject.method(): String = this["method"]?.jsonPrimitive?.content.orEmpty()
+
 internal const val PATIENCE_MILLIS = 10_000L
 
 internal suspend fun awaiting(condition: () -> Boolean) {
@@ -304,24 +309,27 @@ internal suspend fun awaiting(condition: () -> Boolean) {
     }
 }
 
-internal fun clientFor(server: FakeSurrealServer) =
-    Surreal(
-        Surreal.Config(
-            url = "ws://127.0.0.1:${server.port}",
-            reconnect = ReconnectConfig(initialDelayMillis = 10, maxDelayMillis = 50),
-            requestTimeoutMillis = PATIENCE_MILLIS,
-        ),
-    )
+internal fun clientFor(
+    server: FakeSurrealServer,
+    reconnects: Boolean = true,
+) = Surreal(
+    Surreal.Config(
+        url = "ws://127.0.0.1:${server.port}",
+        reconnect = ReconnectConfig(enabled = reconnects, initialDelayMillis = 10, maxDelayMillis = 50),
+        requestTimeoutMillis = PATIENCE_MILLIS,
+    ),
+)
 
 internal fun withServer(
     liveQueriesBeforeRejecting: Int = Int.MAX_VALUE,
     notifyOnStart: String? = null,
+    reconnects: Boolean = true,
     block: suspend CoroutineScope.(FakeSurrealServer, Surreal, Session) -> Unit,
 ) {
     val server = FakeSurrealServer(liveQueriesBeforeRejecting, notifyOnStart)
     server.start()
     try {
-        val client = clientFor(server)
+        val client = clientFor(server, reconnects)
         try {
             runBlocking { block(server, client, client.session()) }
         } finally {
