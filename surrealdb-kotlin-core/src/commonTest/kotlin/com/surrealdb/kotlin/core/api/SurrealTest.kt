@@ -101,6 +101,7 @@ class SurrealTest {
                 Surreal(
                     Surreal.Config(
                         url = "http://localhost:8000",
+                        versionCheck = false,
                         autoAuthenticate = true,
                         credentialProvider = {
                             Credentials.RootUser("root", "root")

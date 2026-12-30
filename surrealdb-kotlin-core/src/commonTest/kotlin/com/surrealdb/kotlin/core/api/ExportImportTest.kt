@@ -76,6 +76,7 @@ private fun client(
         Surreal.Config(
             url = url,
             autoConnect = false,
+            versionCheck = false,
             autoAuthenticate = autoAuthenticate,
             credentialProvider = if (autoAuthenticate) ({ Credentials.RootUser("root", "root") }) else null,
             httpClientFactory = { _ -> HttpClient(MockEngine(handler)) },

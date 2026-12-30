@@ -132,3 +132,17 @@ public class SurrealLiveQueryException(
 public class SurrealFeatureNotSupportedException(
     message: String,
 ) : SurrealException(message)
+
+/**
+ * The server is a SurrealDB this driver does not support: [version] is below
+ * [minimum], or not below [maximum]. Thrown by every request, before it is sent,
+ * unless [com.surrealdb.kotlin.core.api.Surreal.Config.versionCheck] is off.
+ */
+public class SurrealUnsupportedVersionException(
+    public val version: String,
+    public val minimum: String,
+    public val maximum: String,
+) : SurrealException(
+        "This driver supports SurrealDB $minimum or later, below $maximum, and the server is $version. " +
+            "Set versionCheck = false to use it anyway.",
+    )

@@ -57,7 +57,7 @@ internal class ConnectionController(
     private val engine: Engine =
         when {
             isWsUrl(config.url) -> WebSocketEngine(config, httpClient, codec, scope)
-            else -> HttpEngine(config, httpClient, codec)
+            else -> HttpEngine(config, httpClient, codec, scope)
         }
 
     val features: Set<Feature> get() = engine.features
@@ -126,9 +126,9 @@ internal class ConnectionController(
 
     fun supports(feature: Feature): Boolean = feature in engine.features
 
-    suspend fun health(sessionId: String): Unit = engine.health(snapshot(sessionId))
+    suspend fun ping(sessionId: String): Unit = engine.ping(snapshot(sessionId))
 
-    suspend fun version(sessionId: String): String = engine.version(snapshot(sessionId))
+    suspend fun version(): String = engine.version()
 
     suspend fun use(
         sessionId: String,

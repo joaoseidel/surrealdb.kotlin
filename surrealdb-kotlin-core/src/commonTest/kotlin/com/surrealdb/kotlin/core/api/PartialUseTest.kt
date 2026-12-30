@@ -88,6 +88,7 @@ private class Harness(
             Surreal.Config(
                 url = "http://localhost:8000",
                 autoConnect = false,
+                versionCheck = false,
                 autoAuthenticate = autoAuthenticate,
                 credentialProvider = if (autoAuthenticate) ({ Credentials.RootUser("root", "root") }) else null,
                 httpClientFactory = { _ ->

@@ -96,12 +96,14 @@ internal abstract class RpcEngine(
         session: SessionSnapshot,
     ): RpcResponse
 
-    override suspend fun health(session: SessionSnapshot) {
+    override suspend fun ping(session: SessionSnapshot) {
         unwrap(dispatch(newRequest("ping", emptyList()), session))
     }
 
-    override suspend fun version(session: SessionSnapshot): String {
-        val result = unwrap(dispatch(newRequest("version", emptyList()), session))
+    protected fun versionRequest(): RpcRequest = newRequest("version", emptyList())
+
+    protected fun readVersion(response: RpcResponse): String {
+        val result = unwrap(response)
         val primitive = result as? JsonPrimitive
         return if (primitive != null && primitive.isString) {
             primitive.content

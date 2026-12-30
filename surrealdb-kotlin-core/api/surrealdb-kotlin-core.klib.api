@@ -636,6 +636,17 @@ final class com.surrealdb.kotlin.core.api.error/SurrealTransportException : com.
     constructor <init>(kotlin/String, kotlin/Throwable? = ...) // com.surrealdb.kotlin.core.api.error/SurrealTransportException.<init>|<init>(kotlin.String;kotlin.Throwable?){}[0]
 }
 
+final class com.surrealdb.kotlin.core.api.error/SurrealUnsupportedVersionException : com.surrealdb.kotlin.core.api.error/SurrealException { // com.surrealdb.kotlin.core.api.error/SurrealUnsupportedVersionException|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/String) // com.surrealdb.kotlin.core.api.error/SurrealUnsupportedVersionException.<init>|<init>(kotlin.String;kotlin.String;kotlin.String){}[0]
+
+    final val maximum // com.surrealdb.kotlin.core.api.error/SurrealUnsupportedVersionException.maximum|{}maximum[0]
+        final fun <get-maximum>(): kotlin/String // com.surrealdb.kotlin.core.api.error/SurrealUnsupportedVersionException.maximum.<get-maximum>|<get-maximum>(){}[0]
+    final val minimum // com.surrealdb.kotlin.core.api.error/SurrealUnsupportedVersionException.minimum|{}minimum[0]
+        final fun <get-minimum>(): kotlin/String // com.surrealdb.kotlin.core.api.error/SurrealUnsupportedVersionException.minimum.<get-minimum>|<get-minimum>(){}[0]
+    final val version // com.surrealdb.kotlin.core.api.error/SurrealUnsupportedVersionException.version|{}version[0]
+        final fun <get-version>(): kotlin/String // com.surrealdb.kotlin.core.api.error/SurrealUnsupportedVersionException.version.<get-version>|<get-version>(){}[0]
+}
+
 final class com.surrealdb.kotlin.core.api.live/LiveNotification { // com.surrealdb.kotlin.core.api.live/LiveNotification|null[0]
     constructor <init>(kotlin/String, kotlin/String, kotlinx.serialization.json/JsonElement, kotlin/String? = ...) // com.surrealdb.kotlin.core.api.live/LiveNotification.<init>|<init>(kotlin.String;kotlin.String;kotlinx.serialization.json.JsonElement;kotlin.String?){}[0]
 
@@ -789,7 +800,7 @@ final class com.surrealdb.kotlin.core.api/Surreal : kotlin/AutoCloseable { // co
     final suspend fun session(): com.surrealdb.kotlin.core.api/Session // com.surrealdb.kotlin.core.api/Surreal.session|session(){}[0]
 
     final class Config { // com.surrealdb.kotlin.core.api/Surreal.Config|null[0]
-        constructor <init>(kotlin/String, kotlinx.serialization.json/Json = ..., kotlin/Boolean = ..., kotlin.coroutines/SuspendFunction0<com.surrealdb.kotlin.core.api/Credentials?>? = ..., kotlin/Function1<com.surrealdb.kotlin.core.api/Surreal.Config, io.ktor.client/HttpClient>? = ..., kotlin/Long = ..., com.surrealdb.kotlin.core.api/ReconnectConfig = ..., kotlin/Long = ..., kotlin/Boolean = ...) // com.surrealdb.kotlin.core.api/Surreal.Config.<init>|<init>(kotlin.String;kotlinx.serialization.json.Json;kotlin.Boolean;kotlin.coroutines.SuspendFunction0<com.surrealdb.kotlin.core.api.Credentials?>?;kotlin.Function1<com.surrealdb.kotlin.core.api.Surreal.Config,io.ktor.client.HttpClient>?;kotlin.Long;com.surrealdb.kotlin.core.api.ReconnectConfig;kotlin.Long;kotlin.Boolean){}[0]
+        constructor <init>(kotlin/String, kotlinx.serialization.json/Json = ..., kotlin/Boolean = ..., kotlin.coroutines/SuspendFunction0<com.surrealdb.kotlin.core.api/Credentials?>? = ..., kotlin/Function1<com.surrealdb.kotlin.core.api/Surreal.Config, io.ktor.client/HttpClient>? = ..., kotlin/Long = ..., com.surrealdb.kotlin.core.api/ReconnectConfig = ..., kotlin/Long = ..., kotlin/Boolean = ..., kotlin/Boolean = ...) // com.surrealdb.kotlin.core.api/Surreal.Config.<init>|<init>(kotlin.String;kotlinx.serialization.json.Json;kotlin.Boolean;kotlin.coroutines.SuspendFunction0<com.surrealdb.kotlin.core.api.Credentials?>?;kotlin.Function1<com.surrealdb.kotlin.core.api.Surreal.Config,io.ktor.client.HttpClient>?;kotlin.Long;com.surrealdb.kotlin.core.api.ReconnectConfig;kotlin.Long;kotlin.Boolean;kotlin.Boolean){}[0]
 
         final val autoAuthenticate // com.surrealdb.kotlin.core.api/Surreal.Config.autoAuthenticate|{}autoAuthenticate[0]
             final fun <get-autoAuthenticate>(): kotlin/Boolean // com.surrealdb.kotlin.core.api/Surreal.Config.autoAuthenticate.<get-autoAuthenticate>|<get-autoAuthenticate>(){}[0]
@@ -809,8 +820,11 @@ final class com.surrealdb.kotlin.core.api/Surreal : kotlin/AutoCloseable { // co
             final fun <get-tokenRenewalLeadMillis>(): kotlin/Long // com.surrealdb.kotlin.core.api/Surreal.Config.tokenRenewalLeadMillis.<get-tokenRenewalLeadMillis>|<get-tokenRenewalLeadMillis>(){}[0]
         final val url // com.surrealdb.kotlin.core.api/Surreal.Config.url|{}url[0]
             final fun <get-url>(): kotlin/String // com.surrealdb.kotlin.core.api/Surreal.Config.url.<get-url>|<get-url>(){}[0]
+        final val versionCheck // com.surrealdb.kotlin.core.api/Surreal.Config.versionCheck|{}versionCheck[0]
+            final fun <get-versionCheck>(): kotlin/Boolean // com.surrealdb.kotlin.core.api/Surreal.Config.versionCheck.<get-versionCheck>|<get-versionCheck>(){}[0]
 
         final fun component1(): kotlin/String // com.surrealdb.kotlin.core.api/Surreal.Config.component1|component1(){}[0]
+        final fun component10(): kotlin/Boolean // com.surrealdb.kotlin.core.api/Surreal.Config.component10|component10(){}[0]
         final fun component2(): kotlinx.serialization.json/Json // com.surrealdb.kotlin.core.api/Surreal.Config.component2|component2(){}[0]
         final fun component3(): kotlin/Boolean // com.surrealdb.kotlin.core.api/Surreal.Config.component3|component3(){}[0]
         final fun component4(): kotlin.coroutines/SuspendFunction0<com.surrealdb.kotlin.core.api/Credentials?>? // com.surrealdb.kotlin.core.api/Surreal.Config.component4|component4(){}[0]
@@ -819,7 +833,7 @@ final class com.surrealdb.kotlin.core.api/Surreal : kotlin/AutoCloseable { // co
         final fun component7(): com.surrealdb.kotlin.core.api/ReconnectConfig // com.surrealdb.kotlin.core.api/Surreal.Config.component7|component7(){}[0]
         final fun component8(): kotlin/Long // com.surrealdb.kotlin.core.api/Surreal.Config.component8|component8(){}[0]
         final fun component9(): kotlin/Boolean // com.surrealdb.kotlin.core.api/Surreal.Config.component9|component9(){}[0]
-        final fun copy(kotlin/String = ..., kotlinx.serialization.json/Json = ..., kotlin/Boolean = ..., kotlin.coroutines/SuspendFunction0<com.surrealdb.kotlin.core.api/Credentials?>? = ..., kotlin/Function1<com.surrealdb.kotlin.core.api/Surreal.Config, io.ktor.client/HttpClient>? = ..., kotlin/Long = ..., com.surrealdb.kotlin.core.api/ReconnectConfig = ..., kotlin/Long = ..., kotlin/Boolean = ...): com.surrealdb.kotlin.core.api/Surreal.Config // com.surrealdb.kotlin.core.api/Surreal.Config.copy|copy(kotlin.String;kotlinx.serialization.json.Json;kotlin.Boolean;kotlin.coroutines.SuspendFunction0<com.surrealdb.kotlin.core.api.Credentials?>?;kotlin.Function1<com.surrealdb.kotlin.core.api.Surreal.Config,io.ktor.client.HttpClient>?;kotlin.Long;com.surrealdb.kotlin.core.api.ReconnectConfig;kotlin.Long;kotlin.Boolean){}[0]
+        final fun copy(kotlin/String = ..., kotlinx.serialization.json/Json = ..., kotlin/Boolean = ..., kotlin.coroutines/SuspendFunction0<com.surrealdb.kotlin.core.api/Credentials?>? = ..., kotlin/Function1<com.surrealdb.kotlin.core.api/Surreal.Config, io.ktor.client/HttpClient>? = ..., kotlin/Long = ..., com.surrealdb.kotlin.core.api/ReconnectConfig = ..., kotlin/Long = ..., kotlin/Boolean = ..., kotlin/Boolean = ...): com.surrealdb.kotlin.core.api/Surreal.Config // com.surrealdb.kotlin.core.api/Surreal.Config.copy|copy(kotlin.String;kotlinx.serialization.json.Json;kotlin.Boolean;kotlin.coroutines.SuspendFunction0<com.surrealdb.kotlin.core.api.Credentials?>?;kotlin.Function1<com.surrealdb.kotlin.core.api.Surreal.Config,io.ktor.client.HttpClient>?;kotlin.Long;com.surrealdb.kotlin.core.api.ReconnectConfig;kotlin.Long;kotlin.Boolean;kotlin.Boolean){}[0]
         final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api/Surreal.Config.equals|equals(kotlin.Any?){}[0]
         final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api/Surreal.Config.hashCode|hashCode(){}[0]
         final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api/Surreal.Config.toString|toString(){}[0]

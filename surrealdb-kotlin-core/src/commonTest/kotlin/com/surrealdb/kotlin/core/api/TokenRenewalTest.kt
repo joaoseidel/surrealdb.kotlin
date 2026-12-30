@@ -67,7 +67,7 @@ private fun clientAnswering(answer: (Call) -> JsonElement?): Surreal {
                     params = rpc["params"]?.jsonArray ?: JsonArray(emptyList()),
                     authorization = request.headers[HttpHeaders.Authorization],
                 )
-            val result = answer(call)
+            val result = if (call.method == "version") JsonPrimitive("surrealdb-3.2.4") else answer(call)
             respond(
                 content =
                     if (result != null) {
