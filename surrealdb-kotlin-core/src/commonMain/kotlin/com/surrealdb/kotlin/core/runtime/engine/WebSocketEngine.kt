@@ -19,6 +19,7 @@ import com.surrealdb.kotlin.core.runtime.codec.Codec
 import com.surrealdb.kotlin.core.runtime.codec.parseLiveNotification
 import com.surrealdb.kotlin.core.runtime.connectLimitMillis
 import com.surrealdb.kotlin.core.runtime.deriveWsEndpoint
+import com.surrealdb.kotlin.core.runtime.jwtNamespaceAndDatabase
 import com.surrealdb.kotlin.core.runtime.requestLimitMillis
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
@@ -52,8 +53,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
@@ -73,6 +76,7 @@ internal class WebSocketEngine(
             Feature.Transactions,
             Feature.TransactionOptions,
             Feature.RefreshTokens,
+            Feature.SqlDialects,
         )
 
     private val reconnect = ReconnectContext(config.reconnect)
@@ -82,6 +86,7 @@ internal class WebSocketEngine(
 
     private val state = MutableStateFlow<State>(State.Connecting)
     private val attachedSessions = MutableStateFlow<Set<String>>(emptySet())
+    private val sqlTransactions = MutableStateFlow<Map<String, Connection>>(emptyMap())
 
     private val live = LiveNotificationRouter()
     override val liveNotifications: SharedFlow<LiveNotification> = live.notifications
@@ -115,6 +120,7 @@ internal class WebSocketEngine(
         var token: String? = null
         var namespace: String? = null
         var database: String? = null
+        var movedByUse = false
 
         fun forgetSelection() {
             namespace = null
@@ -209,18 +215,62 @@ internal class WebSocketEngine(
     override suspend fun dispatch(
         request: RpcRequest,
         session: SessionSnapshot,
-    ): RpcResponse =
-        withinRequestTimeout {
+    ): RpcResponse {
+        val mayHoldSqlTransaction = request.method in SQL_METHODS && request.txn == null
+        return withinRequestTimeout {
             resending { connection ->
+                if (mayHoldSqlTransaction) refuseLostSqlTransaction(connection, session.id)
                 val server = enter(connection, session)
+                var response: RpcResponse? = null
                 try {
-                    connection.call(request.copy(session = session.id))
+                    connection.call(request.copy(session = session.id)).also { response = it }
                 } finally {
                     if (request.method in AUTH_METHODS) server.forgetAuth()
                     if (request.method == "use") server.forgetSelection()
+                    if (request.method == "mysql" && response.mayHaveUsed()) {
+                        server.forgetSelection()
+                        server.movedByUse = true
+                    }
+                    if (request.method == "reset") sqlTransactions.update { it - session.id }
+                    if (mayHoldSqlTransaction) trackSqlTransaction(connection, session.id, response)
                 }
             }
         }
+    }
+
+    private fun refuseLostSqlTransaction(
+        connection: Connection,
+        sessionId: String,
+    ) {
+        val holder = sqlTransactions.value[sessionId] ?: return
+        if (holder === connection) return
+        sqlTransactions.update { it - sessionId }
+        throw SurrealTransportException(
+            "The connection dropped while this session had a SQL transaction open. SurrealDB rolled it back, " +
+                "unless a COMMIT had already reached it. Start again from BEGIN.",
+        )
+    }
+
+    private fun trackSqlTransaction(
+        connection: Connection,
+        sessionId: String,
+        response: RpcResponse?,
+    ) {
+        val transaction = (response?.result as? JsonObject)?.get("transaction") as? JsonObject ?: return
+        val open = transaction["status"] != JsonPrimitive("idle")
+        sqlTransactions.update { if (open) it + (sessionId to connection) else it - sessionId }
+    }
+
+    private fun RpcResponse?.mayHaveUsed(): Boolean {
+        val statements = (this?.result as? JsonObject)?.get("statements") as? JsonArray ?: return true
+        return statements.any {
+            (
+                (it as? JsonObject)?.get(
+                    "command",
+                ) as? JsonObject
+            )?.get("tag") == JsonPrimitive("USE")
+        }
+    }
 
     override suspend fun liveQuery(
         table: String,
@@ -500,6 +550,11 @@ internal class WebSocketEngine(
                 server.token = session.token
                 server.forgetSelection()
             }
+            if (server.movedByUse && session.namespace == null) {
+                val (namespace, database) = session.token?.let(::jwtNamespaceAndDatabase) ?: (null to null)
+                send(useRequest(namespace, database))
+            }
+            server.movedByUse = false
             if (session.namespace != server.namespace || session.database != server.database) {
                 if (session.namespace != null) send(useRequest(session.namespace, session.database))
                 server.namespace = session.namespace
@@ -522,6 +577,7 @@ internal class WebSocketEngine(
             return
         } finally {
             attachedSessions.update { it - sessionId }
+            sqlTransactions.update { it - sessionId }
         }
     }
 
@@ -558,6 +614,8 @@ internal class WebSocketEngine(
          * header and does not rely on that inference outliving the warning.
          */
         const val WIRE_FORMAT = "json"
+
+        val SQL_METHODS = setOf("pgsql", "mysql")
 
         val AUTH_METHODS = setOf("signin", "signup", "authenticate", "refresh", "invalidate", "reset")
     }

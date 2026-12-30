@@ -3,7 +3,9 @@ package com.surrealdb.kotlin.core.api
 import com.surrealdb.kotlin.core.api.data.Row
 import com.surrealdb.kotlin.core.api.query.BoundQuery
 import com.surrealdb.kotlin.core.api.query.QueryContext
+import com.surrealdb.kotlin.core.api.query.SqlResult
 import com.surrealdb.kotlin.core.api.query.queryRows
+import com.surrealdb.kotlin.core.api.query.sqlResult
 import kotlinx.serialization.json.Json
 
 /**
@@ -35,6 +37,25 @@ public class Transaction internal constructor(
                 txn = txnId,
             ),
         )
+
+    /**
+     * As [Session.pgsql], inside this transaction.
+     *
+     * A statement that fails leaves the transaction open, and [transaction] commits
+     * what the others wrote unless something throws, so call [SqlResult.orThrow].
+     * End the transaction with [commit] or [cancel]: a SQL `COMMIT` or `ROLLBACK` does
+     * nothing to it.
+     */
+    public suspend fun pgsql(
+        sql: String,
+        vararg params: Any?,
+    ): SqlResult = sqlResult(json, session.sqlJson("pgsql", sql, params, txnId))
+
+    /** As [Session.mysql], inside this transaction and with what [pgsql] says about it. */
+    public suspend fun mysql(
+        sql: String,
+        vararg params: Any?,
+    ): SqlResult = sqlResult(json, session.sqlJson("mysql", sql, params, txnId))
 
     /** Commit the transaction. */
     public suspend fun commit() {

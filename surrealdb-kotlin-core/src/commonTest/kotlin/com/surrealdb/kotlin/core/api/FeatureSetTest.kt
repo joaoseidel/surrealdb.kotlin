@@ -21,10 +21,10 @@ class FeatureSetTest :
         {
             context("Surreal.features") {
                 should(
-                    "advertise export, import and token renewal on HTTP, because that is all the HTTP engine implements",
+                    "advertise on HTTP what needs no socket",
                 ) {
                     clientOn("http://localhost:8000").features shouldBe
-                        setOf(Feature.ExportImport, Feature.RefreshTokens)
+                        setOf(Feature.ExportImport, Feature.RefreshTokens, Feature.SqlDialects)
                 }
 
                 should("leave export and import off WebSocket, because the server has no such RPC") {
@@ -35,13 +35,13 @@ class FeatureSetTest :
                             Feature.Transactions,
                             Feature.TransactionOptions,
                             Feature.RefreshTokens,
+                            Feature.SqlDialects,
                         )
                 }
 
                 listOf(
                     Feature.SurrealML,
                     Feature.QueryStreaming,
-                    Feature.SqlDialects,
                     Feature.QueryTrace,
                 ).forEach { feature ->
                     should("advertise $feature on neither engine until something implements it") {

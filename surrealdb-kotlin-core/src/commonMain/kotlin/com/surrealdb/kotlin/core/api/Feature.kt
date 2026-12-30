@@ -36,7 +36,7 @@ public enum class Feature(
     /** SurrealDB 3.3.0 or later. This driver does not implement it yet. */
     QueryStreaming(since = ServerVersion(3, 3, 0)),
 
-    /** SurrealDB 4.0.0 or later. This driver does not implement it yet. */
+    /** [Session.pgsql] and [Session.mysql]. SurrealDB 4.0.0 or later. */
     SqlDialects(since = ServerVersion(4, 0, 0)),
 
     /** SurrealDB 4.0.0 or later. This driver does not implement it yet. */
