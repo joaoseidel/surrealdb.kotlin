@@ -17,6 +17,18 @@ final enum class com.surrealdb.kotlin.core.api.live/LiveMode : kotlin/Enum<com.s
     final fun values(): kotlin/Array<com.surrealdb.kotlin.core.api.live/LiveMode> // com.surrealdb.kotlin.core.api.live/LiveMode.values|values#static(){}[0]
 }
 
+final enum class com.surrealdb.kotlin.core.api.query/SqlTransactionStatus : kotlin/Enum<com.surrealdb.kotlin.core.api.query/SqlTransactionStatus> { // com.surrealdb.kotlin.core.api.query/SqlTransactionStatus|null[0]
+    enum entry Active // com.surrealdb.kotlin.core.api.query/SqlTransactionStatus.Active|null[0]
+    enum entry Failed // com.surrealdb.kotlin.core.api.query/SqlTransactionStatus.Failed|null[0]
+    enum entry Idle // com.surrealdb.kotlin.core.api.query/SqlTransactionStatus.Idle|null[0]
+
+    final val entries // com.surrealdb.kotlin.core.api.query/SqlTransactionStatus.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.surrealdb.kotlin.core.api.query/SqlTransactionStatus> // com.surrealdb.kotlin.core.api.query/SqlTransactionStatus.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.surrealdb.kotlin.core.api.query/SqlTransactionStatus // com.surrealdb.kotlin.core.api.query/SqlTransactionStatus.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.surrealdb.kotlin.core.api.query/SqlTransactionStatus> // com.surrealdb.kotlin.core.api.query/SqlTransactionStatus.values|values#static(){}[0]
+}
+
 final enum class com.surrealdb.kotlin.core.api/Feature : kotlin/Enum<com.surrealdb.kotlin.core.api/Feature> { // com.surrealdb.kotlin.core.api/Feature|null[0]
     enum entry ExportImport // com.surrealdb.kotlin.core.api/Feature.ExportImport|null[0]
     enum entry LiveQueries // com.surrealdb.kotlin.core.api/Feature.LiveQueries|null[0]
@@ -355,6 +367,24 @@ sealed interface com.surrealdb.kotlin.core.api.data/RecordKey { // com.surrealdb
     }
 }
 
+sealed interface com.surrealdb.kotlin.core.api.query/SqlStatement { // com.surrealdb.kotlin.core.api.query/SqlStatement|null[0]
+    final class Completed : com.surrealdb.kotlin.core.api.query/SqlStatement { // com.surrealdb.kotlin.core.api.query/SqlStatement.Completed|null[0]
+        final val columns // com.surrealdb.kotlin.core.api.query/SqlStatement.Completed.columns|{}columns[0]
+            final fun <get-columns>(): kotlin.collections/List<com.surrealdb.kotlin.core.api.query/SqlColumn> // com.surrealdb.kotlin.core.api.query/SqlStatement.Completed.columns.<get-columns>|<get-columns>(){}[0]
+        final val rows // com.surrealdb.kotlin.core.api.query/SqlStatement.Completed.rows|{}rows[0]
+            final fun <get-rows>(): kotlin.collections/List<com.surrealdb.kotlin.core.api.query/SqlRow> // com.surrealdb.kotlin.core.api.query/SqlStatement.Completed.rows.<get-rows>|<get-rows>(){}[0]
+        final val rowsAffected // com.surrealdb.kotlin.core.api.query/SqlStatement.Completed.rowsAffected|{}rowsAffected[0]
+            final fun <get-rowsAffected>(): kotlin/Long? // com.surrealdb.kotlin.core.api.query/SqlStatement.Completed.rowsAffected.<get-rowsAffected>|<get-rowsAffected>(){}[0]
+        final val tag // com.surrealdb.kotlin.core.api.query/SqlStatement.Completed.tag|{}tag[0]
+            final fun <get-tag>(): kotlin/String? // com.surrealdb.kotlin.core.api.query/SqlStatement.Completed.tag.<get-tag>|<get-tag>(){}[0]
+    }
+
+    final class Failed : com.surrealdb.kotlin.core.api.query/SqlStatement { // com.surrealdb.kotlin.core.api.query/SqlStatement.Failed|null[0]
+        final val error // com.surrealdb.kotlin.core.api.query/SqlStatement.Failed.error|{}error[0]
+            final fun <get-error>(): com.surrealdb.kotlin.core.api.query/SqlError // com.surrealdb.kotlin.core.api.query/SqlStatement.Failed.error.<get-error>|<get-error>(){}[0]
+    }
+}
+
 sealed interface com.surrealdb.kotlin.core.api/Credentials { // com.surrealdb.kotlin.core.api/Credentials|null[0]
     sealed interface ForSignIn : com.surrealdb.kotlin.core.api/Credentials // com.surrealdb.kotlin.core.api/Credentials.ForSignIn|null[0]
 
@@ -647,6 +677,15 @@ final class com.surrealdb.kotlin.core.api.error/SurrealQueryException : com.surr
         final fun <get-isTransactionConflict>(): kotlin/Boolean // com.surrealdb.kotlin.core.api.error/SurrealQueryException.isTransactionConflict.<get-isTransactionConflict>|<get-isTransactionConflict>(){}[0]
 }
 
+final class com.surrealdb.kotlin.core.api.error/SurrealSqlException : com.surrealdb.kotlin.core.api.error/SurrealException { // com.surrealdb.kotlin.core.api.error/SurrealSqlException|null[0]
+    constructor <init>(com.surrealdb.kotlin.core.api.query/SqlError, com.surrealdb.kotlin.core.api.query/SqlResult) // com.surrealdb.kotlin.core.api.error/SurrealSqlException.<init>|<init>(com.surrealdb.kotlin.core.api.query.SqlError;com.surrealdb.kotlin.core.api.query.SqlResult){}[0]
+
+    final val error // com.surrealdb.kotlin.core.api.error/SurrealSqlException.error|{}error[0]
+        final fun <get-error>(): com.surrealdb.kotlin.core.api.query/SqlError // com.surrealdb.kotlin.core.api.error/SurrealSqlException.error.<get-error>|<get-error>(){}[0]
+    final val result // com.surrealdb.kotlin.core.api.error/SurrealSqlException.result|{}result[0]
+        final fun <get-result>(): com.surrealdb.kotlin.core.api.query/SqlResult // com.surrealdb.kotlin.core.api.error/SurrealSqlException.result.<get-result>|<get-result>(){}[0]
+}
+
 final class com.surrealdb.kotlin.core.api.error/SurrealTransportException : com.surrealdb.kotlin.core.api.error/SurrealException { // com.surrealdb.kotlin.core.api.error/SurrealTransportException|null[0]
     constructor <init>(kotlin/String, kotlin/Throwable? = ...) // com.surrealdb.kotlin.core.api.error/SurrealTransportException.<init>|<init>(kotlin.String;kotlin.Throwable?){}[0]
 }
@@ -722,6 +761,74 @@ final class com.surrealdb.kotlin.core.api.query/BoundQuery { // com.surrealdb.ko
     final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.query/BoundQuery.toString|toString(){}[0]
 }
 
+final class com.surrealdb.kotlin.core.api.query/SqlColumn { // com.surrealdb.kotlin.core.api.query/SqlColumn|null[0]
+    constructor <init>(kotlin/String, kotlin/String?, kotlin/Int?, kotlin/String?, kotlin/String?) // com.surrealdb.kotlin.core.api.query/SqlColumn.<init>|<init>(kotlin.String;kotlin.String?;kotlin.Int?;kotlin.String?;kotlin.String?){}[0]
+
+    final val column // com.surrealdb.kotlin.core.api.query/SqlColumn.column|{}column[0]
+        final fun <get-column>(): kotlin/String? // com.surrealdb.kotlin.core.api.query/SqlColumn.column.<get-column>|<get-column>(){}[0]
+    final val name // com.surrealdb.kotlin.core.api.query/SqlColumn.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.surrealdb.kotlin.core.api.query/SqlColumn.name.<get-name>|<get-name>(){}[0]
+    final val table // com.surrealdb.kotlin.core.api.query/SqlColumn.table|{}table[0]
+        final fun <get-table>(): kotlin/String? // com.surrealdb.kotlin.core.api.query/SqlColumn.table.<get-table>|<get-table>(){}[0]
+    final val type // com.surrealdb.kotlin.core.api.query/SqlColumn.type|{}type[0]
+        final fun <get-type>(): kotlin/String? // com.surrealdb.kotlin.core.api.query/SqlColumn.type.<get-type>|<get-type>(){}[0]
+    final val typeCode // com.surrealdb.kotlin.core.api.query/SqlColumn.typeCode|{}typeCode[0]
+        final fun <get-typeCode>(): kotlin/Int? // com.surrealdb.kotlin.core.api.query/SqlColumn.typeCode.<get-typeCode>|<get-typeCode>(){}[0]
+
+    final fun component1(): kotlin/String // com.surrealdb.kotlin.core.api.query/SqlColumn.component1|component1(){}[0]
+    final fun component2(): kotlin/String? // com.surrealdb.kotlin.core.api.query/SqlColumn.component2|component2(){}[0]
+    final fun component3(): kotlin/Int? // com.surrealdb.kotlin.core.api.query/SqlColumn.component3|component3(){}[0]
+    final fun component4(): kotlin/String? // com.surrealdb.kotlin.core.api.query/SqlColumn.component4|component4(){}[0]
+    final fun component5(): kotlin/String? // com.surrealdb.kotlin.core.api.query/SqlColumn.component5|component5(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String? = ..., kotlin/Int? = ..., kotlin/String? = ..., kotlin/String? = ...): com.surrealdb.kotlin.core.api.query/SqlColumn // com.surrealdb.kotlin.core.api.query/SqlColumn.copy|copy(kotlin.String;kotlin.String?;kotlin.Int?;kotlin.String?;kotlin.String?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.query/SqlColumn.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.query/SqlColumn.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.query/SqlColumn.toString|toString(){}[0]
+}
+
+final class com.surrealdb.kotlin.core.api.query/SqlError { // com.surrealdb.kotlin.core.api.query/SqlError|null[0]
+    constructor <init>(kotlin/String, kotlin/String, kotlin/Int?, kotlin/Int?) // com.surrealdb.kotlin.core.api.query/SqlError.<init>|<init>(kotlin.String;kotlin.String;kotlin.Int?;kotlin.Int?){}[0]
+
+    final val errno // com.surrealdb.kotlin.core.api.query/SqlError.errno|{}errno[0]
+        final fun <get-errno>(): kotlin/Int? // com.surrealdb.kotlin.core.api.query/SqlError.errno.<get-errno>|<get-errno>(){}[0]
+    final val message // com.surrealdb.kotlin.core.api.query/SqlError.message|{}message[0]
+        final fun <get-message>(): kotlin/String // com.surrealdb.kotlin.core.api.query/SqlError.message.<get-message>|<get-message>(){}[0]
+    final val position // com.surrealdb.kotlin.core.api.query/SqlError.position|{}position[0]
+        final fun <get-position>(): kotlin/Int? // com.surrealdb.kotlin.core.api.query/SqlError.position.<get-position>|<get-position>(){}[0]
+    final val sqlState // com.surrealdb.kotlin.core.api.query/SqlError.sqlState|{}sqlState[0]
+        final fun <get-sqlState>(): kotlin/String // com.surrealdb.kotlin.core.api.query/SqlError.sqlState.<get-sqlState>|<get-sqlState>(){}[0]
+
+    final fun component1(): kotlin/String // com.surrealdb.kotlin.core.api.query/SqlError.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.surrealdb.kotlin.core.api.query/SqlError.component2|component2(){}[0]
+    final fun component3(): kotlin/Int? // com.surrealdb.kotlin.core.api.query/SqlError.component3|component3(){}[0]
+    final fun component4(): kotlin/Int? // com.surrealdb.kotlin.core.api.query/SqlError.component4|component4(){}[0]
+    final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/Int? = ..., kotlin/Int? = ...): com.surrealdb.kotlin.core.api.query/SqlError // com.surrealdb.kotlin.core.api.query/SqlError.copy|copy(kotlin.String;kotlin.String;kotlin.Int?;kotlin.Int?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.query/SqlError.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.query/SqlError.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.query/SqlError.toString|toString(){}[0]
+}
+
+final class com.surrealdb.kotlin.core.api.query/SqlResult { // com.surrealdb.kotlin.core.api.query/SqlResult|null[0]
+    final val statements // com.surrealdb.kotlin.core.api.query/SqlResult.statements|{}statements[0]
+        final fun <get-statements>(): kotlin.collections/List<com.surrealdb.kotlin.core.api.query/SqlStatement> // com.surrealdb.kotlin.core.api.query/SqlResult.statements.<get-statements>|<get-statements>(){}[0]
+    final val transaction // com.surrealdb.kotlin.core.api.query/SqlResult.transaction|{}transaction[0]
+        final fun <get-transaction>(): com.surrealdb.kotlin.core.api.query/SqlTransactionStatus // com.surrealdb.kotlin.core.api.query/SqlResult.transaction.<get-transaction>|<get-transaction>(){}[0]
+
+    final fun orThrow(): com.surrealdb.kotlin.core.api.query/SqlResult // com.surrealdb.kotlin.core.api.query/SqlResult.orThrow|orThrow(){}[0]
+    final fun rows(): kotlin.collections/List<com.surrealdb.kotlin.core.api.query/SqlRow> // com.surrealdb.kotlin.core.api.query/SqlResult.rows|rows(){}[0]
+}
+
+final class com.surrealdb.kotlin.core.api.query/SqlRow { // com.surrealdb.kotlin.core.api.query/SqlRow|null[0]
+    final val values // com.surrealdb.kotlin.core.api.query/SqlRow.values|{}values[0]
+        final fun <get-values>(): kotlin.collections/List<kotlinx.serialization.json/JsonElement> // com.surrealdb.kotlin.core.api.query/SqlRow.values.<get-values>|<get-values>(){}[0]
+
+    final fun <#A1: kotlin/Any?> decode(kotlinx.serialization/KSerializer<#A1>): #A1 // com.surrealdb.kotlin.core.api.query/SqlRow.decode|decode(kotlinx.serialization.KSerializer<0:0>){0§<kotlin.Any?>}[0]
+    final fun get(kotlin/Int): kotlinx.serialization.json/JsonElement // com.surrealdb.kotlin.core.api.query/SqlRow.get|get(kotlin.Int){}[0]
+    final fun get(kotlin/String): kotlinx.serialization.json/JsonElement // com.surrealdb.kotlin.core.api.query/SqlRow.get|get(kotlin.String){}[0]
+    final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.query/SqlRow.toString|toString(){}[0]
+    final inline fun <#A1: reified kotlin/Any?> decode(): #A1 // com.surrealdb.kotlin.core.api.query/SqlRow.decode|decode(){0§<kotlin.Any?>}[0]
+}
+
 final class com.surrealdb.kotlin.core.api/AuthTokens { // com.surrealdb.kotlin.core.api/AuthTokens|null[0]
     constructor <init>(kotlin/String, kotlin/String?) // com.surrealdb.kotlin.core.api/AuthTokens.<init>|<init>(kotlin.String;kotlin.String?){}[0]
 
@@ -784,7 +891,9 @@ final class com.surrealdb.kotlin.core.api/Session : com.surrealdb.kotlin.core.ap
     final suspend fun kill(kotlin/String): kotlinx.serialization.json/JsonElement // com.surrealdb.kotlin.core.api/Session.kill|kill(kotlin.String){}[0]
     final suspend fun live(com.surrealdb.kotlin.core.api.data/LiveQueryTarget, com.surrealdb.kotlin.core.api.live/LiveMode = ...): com.surrealdb.kotlin.core.api.live/LiveQuerySubscription // com.surrealdb.kotlin.core.api/Session.live|live(com.surrealdb.kotlin.core.api.data.LiveQueryTarget;com.surrealdb.kotlin.core.api.live.LiveMode){}[0]
     final suspend fun live(kotlin/String, com.surrealdb.kotlin.core.api.live/LiveMode = ...): com.surrealdb.kotlin.core.api.live/LiveQuerySubscription // com.surrealdb.kotlin.core.api/Session.live|live(kotlin.String;com.surrealdb.kotlin.core.api.live.LiveMode){}[0]
+    final suspend fun mysql(kotlin/String, kotlin/Array<out kotlin/Any?>...): com.surrealdb.kotlin.core.api.query/SqlResult // com.surrealdb.kotlin.core.api/Session.mysql|mysql(kotlin.String;kotlin.Array<out|kotlin.Any?>...){}[0]
     final suspend fun namespace(): kotlin/String? // com.surrealdb.kotlin.core.api/Session.namespace|namespace(){}[0]
+    final suspend fun pgsql(kotlin/String, kotlin/Array<out kotlin/Any?>...): com.surrealdb.kotlin.core.api.query/SqlResult // com.surrealdb.kotlin.core.api/Session.pgsql|pgsql(kotlin.String;kotlin.Array<out|kotlin.Any?>...){}[0]
     final suspend fun ping(): kotlin/Boolean // com.surrealdb.kotlin.core.api/Session.ping|ping(){}[0]
     final suspend fun queryValues(com.surrealdb.kotlin.core.api.query/BoundQuery): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Row> // com.surrealdb.kotlin.core.api/Session.queryValues|queryValues(com.surrealdb.kotlin.core.api.query.BoundQuery){}[0]
     final suspend fun reset(): kotlinx.serialization.json/JsonElement // com.surrealdb.kotlin.core.api/Session.reset|reset(){}[0]
@@ -870,6 +979,8 @@ final class com.surrealdb.kotlin.core.api/Transaction : com.surrealdb.kotlin.cor
 
     final suspend fun cancel() // com.surrealdb.kotlin.core.api/Transaction.cancel|cancel(){}[0]
     final suspend fun commit() // com.surrealdb.kotlin.core.api/Transaction.commit|commit(){}[0]
+    final suspend fun mysql(kotlin/String, kotlin/Array<out kotlin/Any?>...): com.surrealdb.kotlin.core.api.query/SqlResult // com.surrealdb.kotlin.core.api/Transaction.mysql|mysql(kotlin.String;kotlin.Array<out|kotlin.Any?>...){}[0]
+    final suspend fun pgsql(kotlin/String, kotlin/Array<out kotlin/Any?>...): com.surrealdb.kotlin.core.api.query/SqlResult // com.surrealdb.kotlin.core.api/Transaction.pgsql|pgsql(kotlin.String;kotlin.Array<out|kotlin.Any?>...){}[0]
     final suspend fun queryValues(com.surrealdb.kotlin.core.api.query/BoundQuery): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Row> // com.surrealdb.kotlin.core.api/Transaction.queryValues|queryValues(com.surrealdb.kotlin.core.api.query.BoundQuery){}[0]
 }
 

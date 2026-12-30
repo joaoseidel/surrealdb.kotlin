@@ -1,5 +1,7 @@
 package com.surrealdb.kotlin.core.api.error
 
+import com.surrealdb.kotlin.core.api.query.SqlError
+import com.surrealdb.kotlin.core.api.query.SqlResult
 import kotlinx.serialization.json.JsonElement
 
 public sealed class SurrealException(
@@ -114,6 +116,16 @@ public class SurrealQueryException(
     /** True if the query was cancelled before completing. */
     public val isCancelled: Boolean get() = query.isCancelled
 }
+
+/**
+ * A `pgsql` or `mysql` statement failed. [error] carries its SQLSTATE, and
+ * [result] every statement of the call, the ones that ran included. Thrown by
+ * [SqlResult.orThrow] and [SqlResult.rows], and not by the call itself.
+ */
+public class SurrealSqlException(
+    public val error: SqlError,
+    public val result: SqlResult,
+) : SurrealException("${error.message} (SQLSTATE ${error.sqlState})")
 
 /**
  * A live query stopped delivering and cannot be recovered. Thrown into the

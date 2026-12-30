@@ -267,6 +267,18 @@ internal class ConnectionController(
         return engine.query(sql, session.bind(vars).takeIf { it.isNotEmpty() }, session, txn)
     }
 
+    suspend fun sql(
+        sessionId: String,
+        method: String,
+        sql: String,
+        params: JsonObject,
+        txn: String? = null,
+    ): JsonElement {
+        requireFeature(Feature.SqlDialects)
+        val session = snapshot(sessionId)
+        return engine.sql(method, sql, session.bind(params), session, txn)
+    }
+
     private fun SessionSnapshot.bind(vars: JsonObject) = JsonObject(variables + vars)
 
     suspend fun begin(

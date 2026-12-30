@@ -134,7 +134,7 @@ class FeatureVersionTest :
                         val client = Surreal(server.config())
 
                         client.supports(Feature.Transactions) shouldBe false
-                        client.supports(Feature.SqlDialects) shouldBe false
+                        client.supports(Feature.LiveQueries) shouldBe false
 
                         server.methods.shouldBeEmpty()
                     }

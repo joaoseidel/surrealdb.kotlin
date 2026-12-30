@@ -236,6 +236,15 @@ internal abstract class RpcEngine(
             ),
         )
 
+    override suspend fun sql(
+        method: String,
+        sql: String,
+        params: JsonObject,
+        session: SessionSnapshot,
+        txn: String?,
+    ): JsonElement =
+        unwrap(dispatch(newRequest(method, listOf(JsonPrimitive(sql), params, ROWS_AS_ARRAYS), txn), session))
+
     /**
      * Default implementation throws; engines that don't support live queries
      * should leave this alone; engines that do support them must override.
@@ -267,6 +276,8 @@ internal abstract class RpcEngine(
         )
 
     private companion object {
+        val ROWS_AS_ARRAYS = buildJsonObject { put("rowMode", "array") }
+
         val CANNOT_SERVE = setOf(HttpStatusCode.InternalServerError, HttpStatusCode.ServiceUnavailable)
     }
 }

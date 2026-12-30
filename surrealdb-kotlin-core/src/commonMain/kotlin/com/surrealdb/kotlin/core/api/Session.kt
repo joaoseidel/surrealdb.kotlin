@@ -13,8 +13,11 @@ import com.surrealdb.kotlin.core.api.live.liveEventFlow
 import com.surrealdb.kotlin.core.api.live.toLiveStatement
 import com.surrealdb.kotlin.core.api.query.BoundQuery
 import com.surrealdb.kotlin.core.api.query.QueryContext
+import com.surrealdb.kotlin.core.api.query.SqlResult
 import com.surrealdb.kotlin.core.api.query.firstQueryResult
 import com.surrealdb.kotlin.core.api.query.queryRows
+import com.surrealdb.kotlin.core.api.query.sqlParameters
+import com.surrealdb.kotlin.core.api.query.sqlResult
 import com.surrealdb.kotlin.core.runtime.ConnectionController
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.JsonElement
@@ -296,6 +299,54 @@ public class Session internal constructor(
                 vars = bound.bindingsAsJsonObject(),
             )
         }
+
+    /**
+     * Run PostgreSQL text on this session. `$1` takes the first of [params], `$2`
+     * the second. A parameter without a value is NULL and not an error.
+     *
+     * ```
+     * db.pgsql("SELECT name FROM person WHERE age > $1", 18).rows()
+     * ```
+     *
+     * A statement that fails does not throw here. It is an entry of the result with
+     * its SQLSTATE, and [SqlResult.rows] and [SqlResult.orThrow] throw it.
+     *
+     * Several statements in one text run one by one and are not a transaction, not
+     * even between `BEGIN` and `COMMIT`. For a transaction use
+     * [com.surrealdb.kotlin.core.api.transaction], or send `BEGIN`, each statement and
+     * `COMMIT` as calls of their own. Both need a WebSocket. If the connection drops
+     * after such a `BEGIN`, the next call throws a
+     * [com.surrealdb.kotlin.core.api.error.SurrealTransportException].
+     *
+     * On a table without defined fields, `SELECT *` has the columns of its first row
+     * only, so name the columns to read. SurrealDB reads a string that looks like a
+     * record id, a date or a uuid as one.
+     *
+     * Needs [Feature.SqlDialects].
+     */
+    public suspend fun pgsql(
+        sql: String,
+        vararg params: Any?,
+    ): SqlResult = sqlResult(json, withAutoAuthRetry { sqlJson("pgsql", sql, params) })
+
+    /**
+     * Run MySQL text on this session. Each `?` takes the next of [params]. The rest
+     * is as in [pgsql].
+     *
+     * `USE` does not last: the next request runs on this session's own database
+     * again. Switch with [use].
+     */
+    public suspend fun mysql(
+        sql: String,
+        vararg params: Any?,
+    ): SqlResult = sqlResult(json, withAutoAuthRetry { sqlJson("mysql", sql, params) })
+
+    internal suspend fun sqlJson(
+        method: String,
+        sql: String,
+        params: Array<out Any?>,
+        txn: String? = null,
+    ): JsonElement = controller.sql(sessionId, method, sql, sqlParameters(params), txn)
 
     public suspend fun live(
         table: LiveQueryTarget,

@@ -81,6 +81,14 @@ internal interface Protocol {
         txn: String?,
     ): JsonElement
 
+    suspend fun sql(
+        method: String,
+        sql: String,
+        params: JsonObject,
+        session: SessionSnapshot,
+        txn: String?,
+    ): JsonElement
+
     suspend fun liveQuery(
         table: String,
         diff: Boolean?,
