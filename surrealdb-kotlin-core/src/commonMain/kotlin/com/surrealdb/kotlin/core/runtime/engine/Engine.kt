@@ -41,6 +41,8 @@ internal interface Engine : Protocol {
 
     suspend fun serverVersion(): ServerVersion?
 
+    suspend fun health(): Boolean
+
     suspend fun closeSession(sessionId: String)
 
     suspend fun failLiveQueries(

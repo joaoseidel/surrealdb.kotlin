@@ -42,6 +42,15 @@ public class Surreal private constructor(
     public suspend fun supports(feature: Feature): Boolean = controller.supports(feature)
 
     /**
+     * Ask `GET /health`, over HTTP for a WebSocket connection too. False when the
+     * server answers that it cannot serve, because its storage fails or it is out
+     * of memory. Anything else throws, such as a server that cannot be reached or
+     * one that denies the route. Sends no token. [Session.ping] asks through the
+     * connection itself.
+     */
+    public suspend fun health(): Boolean = controller.health()
+
+    /**
      * Eagerly establish the connection. Calling this is only required when the
      * client was constructed with `autoConnect = false`.
      */

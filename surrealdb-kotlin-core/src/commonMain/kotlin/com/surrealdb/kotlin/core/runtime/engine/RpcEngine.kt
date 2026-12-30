@@ -5,19 +5,25 @@ import com.surrealdb.kotlin.core.api.Surreal
 import com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException
 import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
 import com.surrealdb.kotlin.core.api.error.SurrealProtocolException
+import com.surrealdb.kotlin.core.api.error.SurrealTransportException
 import com.surrealdb.kotlin.core.api.live.LiveNotification
 import com.surrealdb.kotlin.core.api.live.LiveQueryFailure
 import com.surrealdb.kotlin.core.api.live.LiveQuerySubscription
 import com.surrealdb.kotlin.core.runtime.RpcRequest
 import com.surrealdb.kotlin.core.runtime.RpcResponse
 import com.surrealdb.kotlin.core.runtime.codec.Codec
+import com.surrealdb.kotlin.core.runtime.connectLimitMillis
+import com.surrealdb.kotlin.core.runtime.httpBaseUrl
 import com.surrealdb.kotlin.core.runtime.randomId
 import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -95,6 +101,15 @@ internal abstract class RpcEngine(
         request: RpcRequest,
         session: SessionSnapshot,
     ): RpcResponse
+
+    override suspend fun health(): Boolean {
+        val response =
+            withTimeoutOrNull(config.connectLimitMillis) { httpClient.get("${httpBaseUrl(config.url)}/health") }
+                ?: throw SurrealTransportException("No answer to GET /health within ${config.connectLimitMillis} ms")
+        if (response.status in CANNOT_SERVE) return false
+        response.bytesOrThrow()
+        return true
+    }
 
     override suspend fun ping(session: SessionSnapshot) {
         unwrap(dispatch(newRequest("ping", emptyList()), session))
@@ -225,4 +240,8 @@ internal abstract class RpcEngine(
         SurrealFeatureNotSupportedException(
             "Export and import are not supported by ${this::class.simpleName}; use an http:// or https:// URL",
         )
+
+    private companion object {
+        val CANNOT_SERVE = setOf(HttpStatusCode.InternalServerError, HttpStatusCode.ServiceUnavailable)
+    }
 }

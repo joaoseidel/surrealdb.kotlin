@@ -144,54 +144,6 @@ internal class HttpEngine(
         }
     }
 
-    private suspend fun HttpResponse.bytesOrThrow(): ByteArray {
-        val bytes = body<ByteArray>()
-        if (status.isSuccess()) return bytes
-        val text = bytes.decodeToString()
-        val body = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
-        val information = body?.get("information")?.jsonPrimitive?.contentOrNull ?: text
-        throw when {
-            status == HttpStatusCode.Unauthorized -> {
-                SurrealAuthenticationException(
-                    code = status.value,
-                    message = information,
-                    data = body,
-                    kind =
-                        ErrorKind.NotAllowed(
-                            ErrorKind.NotAllowed.Detail.Auth(ErrorKind.NotAllowed.AuthReason.InvalidAuth),
-                        ),
-                )
-            }
-
-            status == HttpStatusCode.Forbidden -> {
-                SurrealAuthenticationException(
-                    code = status.value,
-                    message = information,
-                    data = body,
-                    kind = ErrorKind.NotAllowed(),
-                )
-            }
-
-            body != null -> {
-                SurrealRpcException(
-                    code = status.value,
-                    message = information,
-                    data = body,
-                    kind =
-                        if (status == HttpStatusCode.BadRequest) {
-                            ErrorKind.Validation(ErrorKind.Validation.Detail.InvalidRequest)
-                        } else {
-                            ErrorKind.Internal
-                        },
-                )
-            }
-
-            else -> {
-                SurrealTransportException("SurrealDB request failed with HTTP ${status.value}: $text")
-            }
-        }
-    }
-
     private fun decodeImportFailures(bytes: ByteArray): JsonArray =
         try {
             Json.parseToJsonElement(bytes.decodeToString()) as? JsonArray
@@ -202,5 +154,53 @@ internal class HttpEngine(
 
     override suspend fun close() {
         publishEvent(ConnectionEvent.Disconnected)
+    }
+}
+
+internal suspend fun HttpResponse.bytesOrThrow(): ByteArray {
+    val bytes = body<ByteArray>()
+    if (status.isSuccess()) return bytes
+    val text = bytes.decodeToString()
+    val body = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+    val information = body?.get("information")?.jsonPrimitive?.contentOrNull ?: text
+    throw when {
+        status == HttpStatusCode.Unauthorized -> {
+            SurrealAuthenticationException(
+                code = status.value,
+                message = information,
+                data = body,
+                kind =
+                    ErrorKind.NotAllowed(
+                        ErrorKind.NotAllowed.Detail.Auth(ErrorKind.NotAllowed.AuthReason.InvalidAuth),
+                    ),
+            )
+        }
+
+        status == HttpStatusCode.Forbidden -> {
+            SurrealAuthenticationException(
+                code = status.value,
+                message = information,
+                data = body,
+                kind = ErrorKind.NotAllowed(),
+            )
+        }
+
+        body != null -> {
+            SurrealRpcException(
+                code = status.value,
+                message = information,
+                data = body,
+                kind =
+                    if (status == HttpStatusCode.BadRequest) {
+                        ErrorKind.Validation(ErrorKind.Validation.Detail.InvalidRequest)
+                    } else {
+                        ErrorKind.Internal
+                    },
+            )
+        }
+
+        else -> {
+            SurrealTransportException("SurrealDB request failed with HTTP ${status.value}: $text")
+        }
     }
 }

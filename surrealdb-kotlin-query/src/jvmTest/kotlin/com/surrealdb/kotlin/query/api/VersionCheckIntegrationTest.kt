@@ -32,6 +32,12 @@ class VersionCheckIntegrationTest :
                         }
                     }
                 }
+
+                should("be healthy, asked over HTTP whichever transport the client uses") {
+                    runBlocking {
+                        Surreal(Surreal.Config(url = integrationEndpoint())).use { it.health() shouldBe true }
+                    }
+                }
             }
         },
     )
