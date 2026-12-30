@@ -293,6 +293,19 @@ db.transaction {
 
 `beginTransaction()` leaves `commit()` and `cancel()` to you.
 
+Both take two options on SurrealDB 4.0.0 or later. A read-only transaction reads one unchanging state of the database, and SurrealDB refuses any write
+in it:
+
+```kotlin
+db.transaction(readOnly = true) {
+    val ada = select(People["ada"]).only().awaitSingleOrNull()
+    val grace = select(People["grace"]).only().awaitSingleOrNull()
+}
+```
+
+`isolation = IsolationLevel.Serializable` also makes the commit fail when another transaction changed what this one read. The in-memory store offers
+it. RocksDB and SurrealKV do not, and answer with an error.
+
 ### Write raw SurrealQL
 
 ```kotlin
