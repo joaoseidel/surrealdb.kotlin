@@ -6,14 +6,19 @@ import com.surrealdb.kotlin.core.api.Feature
 import com.surrealdb.kotlin.core.api.Namespace
 import com.surrealdb.kotlin.core.api.Session
 import com.surrealdb.kotlin.core.api.Surreal
+import com.surrealdb.kotlin.core.api.data.RecordId
 import com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException
 import com.surrealdb.kotlin.core.api.error.SurrealSqlException
 import com.surrealdb.kotlin.core.api.query.SqlStatement
 import com.surrealdb.kotlin.core.api.query.SqlTransactionStatus
+import com.surrealdb.kotlin.core.api.query.TraceLink
+import com.surrealdb.kotlin.core.api.query.TraceReference
+import com.surrealdb.kotlin.core.api.query.TraceRelation
 import com.surrealdb.kotlin.core.api.transaction
 import com.surrealdb.kotlin.query.api.query.surql
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.ShouldSpec
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonPrimitive
@@ -44,6 +49,7 @@ private fun onSql(
         } else {
             shouldThrow<SurrealFeatureNotSupportedException> { db.pgsql("SELECT 1") }
             shouldThrow<SurrealFeatureNotSupportedException> { db.mysql("SELECT 1") }
+            shouldThrow<SurrealFeatureNotSupportedException> { db.queryTraced(surql("RETURN 1")) }
         }
     }
 }
@@ -52,6 +58,8 @@ private fun webSocketEndpoint() = integrationEndpoint().replaceFirst("http", "ws
 
 private suspend fun Session.names(): List<String> =
     pgsql("SELECT name FROM person ORDER BY name").rows().map { (it["name"] as JsonPrimitive).content }
+
+private fun id(text: String) = RecordId.parse(text)
 
 class SqlDialectIntegrationTest :
     ShouldSpec(
@@ -132,6 +140,28 @@ class SqlDialectIntegrationTest :
 
                         db.query(surql("RETURN { db: session::db() }")).single().content["db"] shouldBe
                             JsonPrimitive("sql_dialects")
+                    }
+                }
+            }
+
+            context("Session.queryTraced") {
+                should("report the relations, references and links each statement walked") {
+                    onSql { db ->
+                        val (relations, references, links, nothing) =
+                            db
+                                .queryTraced(
+                                    surql(
+                                        "SELECT ->wrote->post AS posts FROM person:ann; " +
+                                            "SELECT <~comment AS comments FROM post:one; " +
+                                            "SELECT author.name FROM post:one; SELECT name FROM person",
+                                    ),
+                                ).map { it.trace }
+
+                        relations.relations shouldBe
+                            listOf(TraceRelation(id("person:ann"), id("wrote:w"), id("post:one")))
+                        references.references shouldBe listOf(TraceReference(id("comment:c"), id("post:one")))
+                        links.links shouldBe listOf(TraceLink(id("post:one"), "author", id("person:ann")))
+                        listOf(nothing.relations, nothing.references, nothing.links).flatten().shouldBeEmpty()
                     }
                 }
             }

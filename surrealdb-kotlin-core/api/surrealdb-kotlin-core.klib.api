@@ -29,6 +29,18 @@ final enum class com.surrealdb.kotlin.core.api.query/SqlTransactionStatus : kotl
     final fun values(): kotlin/Array<com.surrealdb.kotlin.core.api.query/SqlTransactionStatus> // com.surrealdb.kotlin.core.api.query/SqlTransactionStatus.values|values#static(){}[0]
 }
 
+final enum class com.surrealdb.kotlin.core.api.query/TraceKind : kotlin/Enum<com.surrealdb.kotlin.core.api.query/TraceKind> { // com.surrealdb.kotlin.core.api.query/TraceKind|null[0]
+    enum entry Links // com.surrealdb.kotlin.core.api.query/TraceKind.Links|null[0]
+    enum entry References // com.surrealdb.kotlin.core.api.query/TraceKind.References|null[0]
+    enum entry Relations // com.surrealdb.kotlin.core.api.query/TraceKind.Relations|null[0]
+
+    final val entries // com.surrealdb.kotlin.core.api.query/TraceKind.entries|#static{}entries[0]
+        final fun <get-entries>(): kotlin.enums/EnumEntries<com.surrealdb.kotlin.core.api.query/TraceKind> // com.surrealdb.kotlin.core.api.query/TraceKind.entries.<get-entries>|<get-entries>#static(){}[0]
+
+    final fun valueOf(kotlin/String): com.surrealdb.kotlin.core.api.query/TraceKind // com.surrealdb.kotlin.core.api.query/TraceKind.valueOf|valueOf#static(kotlin.String){}[0]
+    final fun values(): kotlin/Array<com.surrealdb.kotlin.core.api.query/TraceKind> // com.surrealdb.kotlin.core.api.query/TraceKind.values|values#static(){}[0]
+}
+
 final enum class com.surrealdb.kotlin.core.api/Feature : kotlin/Enum<com.surrealdb.kotlin.core.api/Feature> { // com.surrealdb.kotlin.core.api/Feature|null[0]
     enum entry ExportImport // com.surrealdb.kotlin.core.api/Feature.ExportImport|null[0]
     enum entry LiveQueries // com.surrealdb.kotlin.core.api/Feature.LiveQueries|null[0]
@@ -761,6 +773,31 @@ final class com.surrealdb.kotlin.core.api.query/BoundQuery { // com.surrealdb.ko
     final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.query/BoundQuery.toString|toString(){}[0]
 }
 
+final class com.surrealdb.kotlin.core.api.query/QueryTrace { // com.surrealdb.kotlin.core.api.query/QueryTrace|null[0]
+    constructor <init>(kotlin.collections/List<com.surrealdb.kotlin.core.api.query/TraceRelation> = ..., kotlin.collections/List<com.surrealdb.kotlin.core.api.query/TraceReference> = ..., kotlin.collections/List<com.surrealdb.kotlin.core.api.query/TraceLink> = ..., kotlin/Boolean = ..., kotlin.collections/Set<com.surrealdb.kotlin.core.api.query/TraceKind> = ...) // com.surrealdb.kotlin.core.api.query/QueryTrace.<init>|<init>(kotlin.collections.List<com.surrealdb.kotlin.core.api.query.TraceRelation>;kotlin.collections.List<com.surrealdb.kotlin.core.api.query.TraceReference>;kotlin.collections.List<com.surrealdb.kotlin.core.api.query.TraceLink>;kotlin.Boolean;kotlin.collections.Set<com.surrealdb.kotlin.core.api.query.TraceKind>){}[0]
+
+    final val links // com.surrealdb.kotlin.core.api.query/QueryTrace.links|{}links[0]
+        final fun <get-links>(): kotlin.collections/List<com.surrealdb.kotlin.core.api.query/TraceLink> // com.surrealdb.kotlin.core.api.query/QueryTrace.links.<get-links>|<get-links>(){}[0]
+    final val partial // com.surrealdb.kotlin.core.api.query/QueryTrace.partial|{}partial[0]
+        final fun <get-partial>(): kotlin/Boolean // com.surrealdb.kotlin.core.api.query/QueryTrace.partial.<get-partial>|<get-partial>(){}[0]
+    final val references // com.surrealdb.kotlin.core.api.query/QueryTrace.references|{}references[0]
+        final fun <get-references>(): kotlin.collections/List<com.surrealdb.kotlin.core.api.query/TraceReference> // com.surrealdb.kotlin.core.api.query/QueryTrace.references.<get-references>|<get-references>(){}[0]
+    final val relations // com.surrealdb.kotlin.core.api.query/QueryTrace.relations|{}relations[0]
+        final fun <get-relations>(): kotlin.collections/List<com.surrealdb.kotlin.core.api.query/TraceRelation> // com.surrealdb.kotlin.core.api.query/QueryTrace.relations.<get-relations>|<get-relations>(){}[0]
+    final val truncated // com.surrealdb.kotlin.core.api.query/QueryTrace.truncated|{}truncated[0]
+        final fun <get-truncated>(): kotlin.collections/Set<com.surrealdb.kotlin.core.api.query/TraceKind> // com.surrealdb.kotlin.core.api.query/QueryTrace.truncated.<get-truncated>|<get-truncated>(){}[0]
+
+    final fun component1(): kotlin.collections/List<com.surrealdb.kotlin.core.api.query/TraceRelation> // com.surrealdb.kotlin.core.api.query/QueryTrace.component1|component1(){}[0]
+    final fun component2(): kotlin.collections/List<com.surrealdb.kotlin.core.api.query/TraceReference> // com.surrealdb.kotlin.core.api.query/QueryTrace.component2|component2(){}[0]
+    final fun component3(): kotlin.collections/List<com.surrealdb.kotlin.core.api.query/TraceLink> // com.surrealdb.kotlin.core.api.query/QueryTrace.component3|component3(){}[0]
+    final fun component4(): kotlin/Boolean // com.surrealdb.kotlin.core.api.query/QueryTrace.component4|component4(){}[0]
+    final fun component5(): kotlin.collections/Set<com.surrealdb.kotlin.core.api.query/TraceKind> // com.surrealdb.kotlin.core.api.query/QueryTrace.component5|component5(){}[0]
+    final fun copy(kotlin.collections/List<com.surrealdb.kotlin.core.api.query/TraceRelation> = ..., kotlin.collections/List<com.surrealdb.kotlin.core.api.query/TraceReference> = ..., kotlin.collections/List<com.surrealdb.kotlin.core.api.query/TraceLink> = ..., kotlin/Boolean = ..., kotlin.collections/Set<com.surrealdb.kotlin.core.api.query/TraceKind> = ...): com.surrealdb.kotlin.core.api.query/QueryTrace // com.surrealdb.kotlin.core.api.query/QueryTrace.copy|copy(kotlin.collections.List<com.surrealdb.kotlin.core.api.query.TraceRelation>;kotlin.collections.List<com.surrealdb.kotlin.core.api.query.TraceReference>;kotlin.collections.List<com.surrealdb.kotlin.core.api.query.TraceLink>;kotlin.Boolean;kotlin.collections.Set<com.surrealdb.kotlin.core.api.query.TraceKind>){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.query/QueryTrace.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.query/QueryTrace.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.query/QueryTrace.toString|toString(){}[0]
+}
+
 final class com.surrealdb.kotlin.core.api.query/SqlColumn { // com.surrealdb.kotlin.core.api.query/SqlColumn|null[0]
     constructor <init>(kotlin/String, kotlin/String?, kotlin/Int?, kotlin/String?, kotlin/String?) // com.surrealdb.kotlin.core.api.query/SqlColumn.<init>|<init>(kotlin.String;kotlin.String?;kotlin.Int?;kotlin.String?;kotlin.String?){}[0]
 
@@ -829,6 +866,67 @@ final class com.surrealdb.kotlin.core.api.query/SqlRow { // com.surrealdb.kotlin
     final inline fun <#A1: reified kotlin/Any?> decode(): #A1 // com.surrealdb.kotlin.core.api.query/SqlRow.decode|decode(){0§<kotlin.Any?>}[0]
 }
 
+final class com.surrealdb.kotlin.core.api.query/TraceLink { // com.surrealdb.kotlin.core.api.query/TraceLink|null[0]
+    constructor <init>(com.surrealdb.kotlin.core.api.data/RecordId, kotlin/String, com.surrealdb.kotlin.core.api.data/RecordId) // com.surrealdb.kotlin.core.api.query/TraceLink.<init>|<init>(com.surrealdb.kotlin.core.api.data.RecordId;kotlin.String;com.surrealdb.kotlin.core.api.data.RecordId){}[0]
+
+    final val field // com.surrealdb.kotlin.core.api.query/TraceLink.field|{}field[0]
+        final fun <get-field>(): kotlin/String // com.surrealdb.kotlin.core.api.query/TraceLink.field.<get-field>|<get-field>(){}[0]
+    final val record // com.surrealdb.kotlin.core.api.query/TraceLink.record|{}record[0]
+        final fun <get-record>(): com.surrealdb.kotlin.core.api.data/RecordId // com.surrealdb.kotlin.core.api.query/TraceLink.record.<get-record>|<get-record>(){}[0]
+    final val target // com.surrealdb.kotlin.core.api.query/TraceLink.target|{}target[0]
+        final fun <get-target>(): com.surrealdb.kotlin.core.api.data/RecordId // com.surrealdb.kotlin.core.api.query/TraceLink.target.<get-target>|<get-target>(){}[0]
+
+    final fun component1(): com.surrealdb.kotlin.core.api.data/RecordId // com.surrealdb.kotlin.core.api.query/TraceLink.component1|component1(){}[0]
+    final fun component2(): kotlin/String // com.surrealdb.kotlin.core.api.query/TraceLink.component2|component2(){}[0]
+    final fun component3(): com.surrealdb.kotlin.core.api.data/RecordId // com.surrealdb.kotlin.core.api.query/TraceLink.component3|component3(){}[0]
+    final fun copy(com.surrealdb.kotlin.core.api.data/RecordId = ..., kotlin/String = ..., com.surrealdb.kotlin.core.api.data/RecordId = ...): com.surrealdb.kotlin.core.api.query/TraceLink // com.surrealdb.kotlin.core.api.query/TraceLink.copy|copy(com.surrealdb.kotlin.core.api.data.RecordId;kotlin.String;com.surrealdb.kotlin.core.api.data.RecordId){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.query/TraceLink.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.query/TraceLink.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.query/TraceLink.toString|toString(){}[0]
+}
+
+final class com.surrealdb.kotlin.core.api.query/TraceReference { // com.surrealdb.kotlin.core.api.query/TraceReference|null[0]
+    constructor <init>(com.surrealdb.kotlin.core.api.data/RecordId, com.surrealdb.kotlin.core.api.data/RecordId) // com.surrealdb.kotlin.core.api.query/TraceReference.<init>|<init>(com.surrealdb.kotlin.core.api.data.RecordId;com.surrealdb.kotlin.core.api.data.RecordId){}[0]
+
+    final val referenced // com.surrealdb.kotlin.core.api.query/TraceReference.referenced|{}referenced[0]
+        final fun <get-referenced>(): com.surrealdb.kotlin.core.api.data/RecordId // com.surrealdb.kotlin.core.api.query/TraceReference.referenced.<get-referenced>|<get-referenced>(){}[0]
+    final val referrer // com.surrealdb.kotlin.core.api.query/TraceReference.referrer|{}referrer[0]
+        final fun <get-referrer>(): com.surrealdb.kotlin.core.api.data/RecordId // com.surrealdb.kotlin.core.api.query/TraceReference.referrer.<get-referrer>|<get-referrer>(){}[0]
+
+    final fun component1(): com.surrealdb.kotlin.core.api.data/RecordId // com.surrealdb.kotlin.core.api.query/TraceReference.component1|component1(){}[0]
+    final fun component2(): com.surrealdb.kotlin.core.api.data/RecordId // com.surrealdb.kotlin.core.api.query/TraceReference.component2|component2(){}[0]
+    final fun copy(com.surrealdb.kotlin.core.api.data/RecordId = ..., com.surrealdb.kotlin.core.api.data/RecordId = ...): com.surrealdb.kotlin.core.api.query/TraceReference // com.surrealdb.kotlin.core.api.query/TraceReference.copy|copy(com.surrealdb.kotlin.core.api.data.RecordId;com.surrealdb.kotlin.core.api.data.RecordId){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.query/TraceReference.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.query/TraceReference.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.query/TraceReference.toString|toString(){}[0]
+}
+
+final class com.surrealdb.kotlin.core.api.query/TraceRelation { // com.surrealdb.kotlin.core.api.query/TraceRelation|null[0]
+    constructor <init>(com.surrealdb.kotlin.core.api.data/RecordId?, com.surrealdb.kotlin.core.api.data/RecordId, com.surrealdb.kotlin.core.api.data/RecordId?) // com.surrealdb.kotlin.core.api.query/TraceRelation.<init>|<init>(com.surrealdb.kotlin.core.api.data.RecordId?;com.surrealdb.kotlin.core.api.data.RecordId;com.surrealdb.kotlin.core.api.data.RecordId?){}[0]
+
+    final val edge // com.surrealdb.kotlin.core.api.query/TraceRelation.edge|{}edge[0]
+        final fun <get-edge>(): com.surrealdb.kotlin.core.api.data/RecordId // com.surrealdb.kotlin.core.api.query/TraceRelation.edge.<get-edge>|<get-edge>(){}[0]
+    final val from // com.surrealdb.kotlin.core.api.query/TraceRelation.from|{}from[0]
+        final fun <get-from>(): com.surrealdb.kotlin.core.api.data/RecordId? // com.surrealdb.kotlin.core.api.query/TraceRelation.from.<get-from>|<get-from>(){}[0]
+    final val to // com.surrealdb.kotlin.core.api.query/TraceRelation.to|{}to[0]
+        final fun <get-to>(): com.surrealdb.kotlin.core.api.data/RecordId? // com.surrealdb.kotlin.core.api.query/TraceRelation.to.<get-to>|<get-to>(){}[0]
+
+    final fun component1(): com.surrealdb.kotlin.core.api.data/RecordId? // com.surrealdb.kotlin.core.api.query/TraceRelation.component1|component1(){}[0]
+    final fun component2(): com.surrealdb.kotlin.core.api.data/RecordId // com.surrealdb.kotlin.core.api.query/TraceRelation.component2|component2(){}[0]
+    final fun component3(): com.surrealdb.kotlin.core.api.data/RecordId? // com.surrealdb.kotlin.core.api.query/TraceRelation.component3|component3(){}[0]
+    final fun copy(com.surrealdb.kotlin.core.api.data/RecordId? = ..., com.surrealdb.kotlin.core.api.data/RecordId = ..., com.surrealdb.kotlin.core.api.data/RecordId? = ...): com.surrealdb.kotlin.core.api.query/TraceRelation // com.surrealdb.kotlin.core.api.query/TraceRelation.copy|copy(com.surrealdb.kotlin.core.api.data.RecordId?;com.surrealdb.kotlin.core.api.data.RecordId;com.surrealdb.kotlin.core.api.data.RecordId?){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.surrealdb.kotlin.core.api.query/TraceRelation.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.surrealdb.kotlin.core.api.query/TraceRelation.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.surrealdb.kotlin.core.api.query/TraceRelation.toString|toString(){}[0]
+}
+
+final class com.surrealdb.kotlin.core.api.query/TracedStatement { // com.surrealdb.kotlin.core.api.query/TracedStatement|null[0]
+    final val rows // com.surrealdb.kotlin.core.api.query/TracedStatement.rows|{}rows[0]
+        final fun <get-rows>(): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Row> // com.surrealdb.kotlin.core.api.query/TracedStatement.rows.<get-rows>|<get-rows>(){}[0]
+    final val trace // com.surrealdb.kotlin.core.api.query/TracedStatement.trace|{}trace[0]
+        final fun <get-trace>(): com.surrealdb.kotlin.core.api.query/QueryTrace // com.surrealdb.kotlin.core.api.query/TracedStatement.trace.<get-trace>|<get-trace>(){}[0]
+}
+
 final class com.surrealdb.kotlin.core.api/AuthTokens { // com.surrealdb.kotlin.core.api/AuthTokens|null[0]
     constructor <init>(kotlin/String, kotlin/String?) // com.surrealdb.kotlin.core.api/AuthTokens.<init>|<init>(kotlin.String;kotlin.String?){}[0]
 
@@ -895,6 +993,7 @@ final class com.surrealdb.kotlin.core.api/Session : com.surrealdb.kotlin.core.ap
     final suspend fun namespace(): kotlin/String? // com.surrealdb.kotlin.core.api/Session.namespace|namespace(){}[0]
     final suspend fun pgsql(kotlin/String, kotlin/Array<out kotlin/Any?>...): com.surrealdb.kotlin.core.api.query/SqlResult // com.surrealdb.kotlin.core.api/Session.pgsql|pgsql(kotlin.String;kotlin.Array<out|kotlin.Any?>...){}[0]
     final suspend fun ping(): kotlin/Boolean // com.surrealdb.kotlin.core.api/Session.ping|ping(){}[0]
+    final suspend fun queryTraced(com.surrealdb.kotlin.core.api.query/BoundQuery, kotlin.collections/Set<com.surrealdb.kotlin.core.api.query/TraceKind> = ...): kotlin.collections/List<com.surrealdb.kotlin.core.api.query/TracedStatement> // com.surrealdb.kotlin.core.api/Session.queryTraced|queryTraced(com.surrealdb.kotlin.core.api.query.BoundQuery;kotlin.collections.Set<com.surrealdb.kotlin.core.api.query.TraceKind>){}[0]
     final suspend fun queryValues(com.surrealdb.kotlin.core.api.query/BoundQuery): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Row> // com.surrealdb.kotlin.core.api/Session.queryValues|queryValues(com.surrealdb.kotlin.core.api.query.BoundQuery){}[0]
     final suspend fun reset(): kotlinx.serialization.json/JsonElement // com.surrealdb.kotlin.core.api/Session.reset|reset(){}[0]
     final suspend fun setVariable(kotlin/String, kotlinx.serialization.json/JsonElement): kotlinx.serialization.json/JsonElement // com.surrealdb.kotlin.core.api/Session.setVariable|setVariable(kotlin.String;kotlinx.serialization.json.JsonElement){}[0]
@@ -981,6 +1080,7 @@ final class com.surrealdb.kotlin.core.api/Transaction : com.surrealdb.kotlin.cor
     final suspend fun commit() // com.surrealdb.kotlin.core.api/Transaction.commit|commit(){}[0]
     final suspend fun mysql(kotlin/String, kotlin/Array<out kotlin/Any?>...): com.surrealdb.kotlin.core.api.query/SqlResult // com.surrealdb.kotlin.core.api/Transaction.mysql|mysql(kotlin.String;kotlin.Array<out|kotlin.Any?>...){}[0]
     final suspend fun pgsql(kotlin/String, kotlin/Array<out kotlin/Any?>...): com.surrealdb.kotlin.core.api.query/SqlResult // com.surrealdb.kotlin.core.api/Transaction.pgsql|pgsql(kotlin.String;kotlin.Array<out|kotlin.Any?>...){}[0]
+    final suspend fun queryTraced(com.surrealdb.kotlin.core.api.query/BoundQuery, kotlin.collections/Set<com.surrealdb.kotlin.core.api.query/TraceKind> = ...): kotlin.collections/List<com.surrealdb.kotlin.core.api.query/TracedStatement> // com.surrealdb.kotlin.core.api/Transaction.queryTraced|queryTraced(com.surrealdb.kotlin.core.api.query.BoundQuery;kotlin.collections.Set<com.surrealdb.kotlin.core.api.query.TraceKind>){}[0]
     final suspend fun queryValues(com.surrealdb.kotlin.core.api.query/BoundQuery): kotlin.collections/List<com.surrealdb.kotlin.core.api.data/Row> // com.surrealdb.kotlin.core.api/Transaction.queryValues|queryValues(com.surrealdb.kotlin.core.api.query.BoundQuery){}[0]
 }
 

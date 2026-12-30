@@ -160,7 +160,7 @@ class SqlSessionTest :
             }
 
             context("the calls of a transaction") {
-                should("carry its id") {
+                should("carry its id, for SQL and for a traced query") {
                     withServer { server, _, db ->
                         server.scripted["pgsql"] = sqlAnswer("SELECT 1")
                         server.scripted["mysql"] = sqlAnswer("SELECT")
@@ -168,9 +168,10 @@ class SqlSessionTest :
 
                         transaction.pgsql("SELECT 1")
                         transaction.mysql("SELECT 1")
+                        transaction.queryTraced(surql("RETURN 1"))
 
-                        listOf("pgsql", "mysql").map { server.sent(it).single()["txn"] } shouldBe
-                            List(2) { JsonPrimitive(transaction.txnId) }
+                        listOf("pgsql", "mysql", "query").map { server.sent(it).single()["txn"] } shouldBe
+                            List(3) { JsonPrimitive(transaction.txnId) }
                     }
                 }
             }

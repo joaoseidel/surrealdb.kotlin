@@ -39,7 +39,7 @@ public enum class Feature(
     /** [Session.pgsql] and [Session.mysql]. SurrealDB 4.0.0 or later. */
     SqlDialects(since = ServerVersion(4, 0, 0)),
 
-    /** SurrealDB 4.0.0 or later. This driver does not implement it yet. */
+    /** [Session.queryTraced]. SurrealDB 4.0.0 or later. */
     QueryTrace(since = ServerVersion(4, 0, 0)),
     ;
 

@@ -24,7 +24,7 @@ class FeatureSetTest :
                     "advertise on HTTP what needs no socket",
                 ) {
                     clientOn("http://localhost:8000").features shouldBe
-                        setOf(Feature.ExportImport, Feature.RefreshTokens, Feature.SqlDialects)
+                        setOf(Feature.ExportImport, Feature.RefreshTokens, Feature.SqlDialects, Feature.QueryTrace)
                 }
 
                 should("leave export and import off WebSocket, because the server has no such RPC") {
@@ -36,13 +36,13 @@ class FeatureSetTest :
                             Feature.TransactionOptions,
                             Feature.RefreshTokens,
                             Feature.SqlDialects,
+                            Feature.QueryTrace,
                         )
                 }
 
                 listOf(
                     Feature.SurrealML,
                     Feature.QueryStreaming,
-                    Feature.QueryTrace,
                 ).forEach { feature ->
                     should("advertise $feature on neither engine until something implements it") {
                         (feature in clientOn("http://localhost:8000").features) shouldBe false

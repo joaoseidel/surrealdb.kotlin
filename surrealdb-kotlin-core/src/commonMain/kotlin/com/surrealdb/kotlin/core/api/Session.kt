@@ -14,10 +14,14 @@ import com.surrealdb.kotlin.core.api.live.toLiveStatement
 import com.surrealdb.kotlin.core.api.query.BoundQuery
 import com.surrealdb.kotlin.core.api.query.QueryContext
 import com.surrealdb.kotlin.core.api.query.SqlResult
+import com.surrealdb.kotlin.core.api.query.TraceKind
+import com.surrealdb.kotlin.core.api.query.TracedStatement
 import com.surrealdb.kotlin.core.api.query.firstQueryResult
 import com.surrealdb.kotlin.core.api.query.queryRows
 import com.surrealdb.kotlin.core.api.query.sqlParameters
 import com.surrealdb.kotlin.core.api.query.sqlResult
+import com.surrealdb.kotlin.core.api.query.tracedStatements
+import com.surrealdb.kotlin.core.api.query.wireName
 import com.surrealdb.kotlin.core.runtime.ConnectionController
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.JsonElement
@@ -299,6 +303,34 @@ public class Session internal constructor(
                 vars = bound.bindingsAsJsonObject(),
             )
         }
+
+    /**
+     * As [query], keeping the statements apart and answering with what each one
+     * reported about the graph it walked. [kinds] is what to report, and every
+     * kind when left out. A query built with the typed builders goes in through its
+     * `compile()`.
+     *
+     * Needs [Feature.QueryTrace].
+     */
+    public suspend fun queryTraced(
+        bound: BoundQuery,
+        kinds: Set<TraceKind> = TraceKind.entries.toSet(),
+    ): List<TracedStatement> = tracedStatements(json, withAutoAuthRetry { queryTracedJson(bound, kinds) })
+
+    internal suspend fun queryTracedJson(
+        bound: BoundQuery,
+        kinds: Set<TraceKind>,
+        txn: String? = null,
+    ): JsonElement {
+        require(kinds.isNotEmpty()) { "Name at least one kind to trace, or use query()" }
+        return controller.query(
+            sessionId = sessionId,
+            sql = bound.surql,
+            vars = bound.bindingsAsJsonObject(),
+            txn = txn,
+            trace = kinds.map { it.wireName },
+        )
+    }
 
     /**
      * Run PostgreSQL text on this session. `$1` takes the first of [params], `$2`

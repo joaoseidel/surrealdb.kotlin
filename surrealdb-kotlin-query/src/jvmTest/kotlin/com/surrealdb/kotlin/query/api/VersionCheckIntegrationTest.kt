@@ -19,7 +19,7 @@ class VersionCheckIntegrationTest :
                         Surreal(Surreal.Config(url = integrationEndpoint())).use { client ->
                             val missing =
                                 if (client.session().serverMajor() < 4) {
-                                    setOf(Feature.TransactionOptions, Feature.SqlDialects)
+                                    setOf(Feature.TransactionOptions, Feature.SqlDialects, Feature.QueryTrace)
                                 } else {
                                     emptySet()
                                 }
