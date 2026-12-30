@@ -53,6 +53,7 @@
   could run before them, as nobody.
 - The first request no longer hangs now and then on the JVM. Two threads could each wait for the other to finish loading a
   random number generator, one in the driver and one in Ktor. Request ids are now uuids.
+- `Session.liveEvents` also takes a `BoundQuery`, so a `LIVE SELECT` with its own projection can carry bindings.
 - `Feature.SurrealML` is deprecated. SurrealDB 4.0 removed it, and the driver never implemented it.
 - `Surreal.close()` closes its WebSocket. The driver cancelled its own teardown before it ran, so the socket often stayed
   open and on the JVM kept a Ktor selector thread on `Dispatchers.IO`, which has 64. After that many closed clients, each

@@ -335,11 +335,16 @@ public class Session internal constructor(
         return liveEvents(BoundQuery().appendLiteral(toLiveStatement(spec)), decode)
     }
 
-    private fun <T> liveEvents(
+    /**
+     * As [liveEvents] with a text, for a complete `LIVE SELECT` that carries bindings.
+     * The bindings are sent again with it when the connection comes back.
+     */
+    public fun <T> liveEvents(
         statement: BoundQuery,
         decode: (JsonElement) -> T,
-    ): Flow<LiveQueryEvent<T>> =
-        liveEventFlow(
+    ): Flow<LiveQueryEvent<T>> {
+        controller.requireTransport(Feature.LiveQueries)
+        return liveEventFlow(
             notifications = controller.liveNotifications,
             failures = controller.liveFailures,
             start = {
@@ -350,6 +355,7 @@ public class Session internal constructor(
             stop = { id -> kill(id) },
             decode = decode,
         )
+    }
 
     /** As [liveEvents], decoding each record with this session's serializer. */
     public inline fun <reified T> liveEvents(spec: String): Flow<LiveQueryEvent<T>> = liveEvents(spec) { decode(it) }
