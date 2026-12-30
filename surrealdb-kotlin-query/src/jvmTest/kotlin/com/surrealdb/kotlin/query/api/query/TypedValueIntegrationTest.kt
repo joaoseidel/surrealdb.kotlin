@@ -43,6 +43,7 @@ private object Sites : Table("tv_site") {
     val season = field<Range<Instant>>("span")
     val keys = field<Range<Uuid>>("span")
     val pairs = field<Range<List<Int>>>("span")
+    val grid = field<List<List<Range<Int>>>>("spans")
     val owners = field<Range<RecordId>>("span")
 }
 
@@ -347,6 +348,8 @@ class TypedValueIntegrationTest :
                         val row = db.select(Sites["set"]).theRecord()
                         row[Sites.spans] shouldBe listOf(Range(1, 2), Range(3, null))
                         row.decode(Site.serializer()) shouldBe Site(span = Range(1, 5))
+
+                        db.roundTrip(Sites.grid, listOf(listOf(Range(1, 2)), listOf(Range(3, null))), "array")
                     }
                 }
             }

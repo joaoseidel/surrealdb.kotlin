@@ -115,6 +115,10 @@ public final class com/surrealdb/kotlin/query/api/data/TableRecordKt {
 	public static final fun get (Lcom/surrealdb/kotlin/query/api/data/Table;Lkotlin/uuid/Uuid;)Lcom/surrealdb/kotlin/query/api/data/TableRecord;
 }
 
+public final class com/surrealdb/kotlin/query/api/data/ValuesKt {
+	public static final fun holdsNoJsonForm (Ljava/lang/Object;)Z
+}
+
 public final class com/surrealdb/kotlin/query/api/data/Walk : com/surrealdb/kotlin/core/api/data/Target, com/surrealdb/kotlin/query/api/data/Expression {
 	public fun toString ()Ljava/lang/String;
 }

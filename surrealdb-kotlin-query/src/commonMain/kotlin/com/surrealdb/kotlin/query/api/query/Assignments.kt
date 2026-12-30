@@ -7,6 +7,7 @@ import com.surrealdb.kotlin.core.api.data.Target
 import com.surrealdb.kotlin.core.api.query.BoundQuery
 import com.surrealdb.kotlin.query.api.data.Field
 import com.surrealdb.kotlin.query.api.data.Table
+import com.surrealdb.kotlin.query.api.data.holdsNoJsonForm
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
@@ -68,7 +69,7 @@ public class Assignments internal constructor(
     internal inline fun <reified V> encode(value: V): Any? =
         when (value) {
             is Target, is Instant, is Uuid, is Geometry, is FileRef, is Range<*> -> value
-            is Collection<*> if value.any { it is FileRef || it is Range<*> } -> value
+            is Collection<*> if value.holdsNoJsonForm() -> value
             else -> json.encodeToJsonElement(serializer<V>(), value)
         }
 
