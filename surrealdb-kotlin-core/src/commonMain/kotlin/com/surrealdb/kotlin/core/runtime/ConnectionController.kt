@@ -19,6 +19,7 @@ import com.surrealdb.kotlin.core.runtime.engine.SessionSnapshot
 import com.surrealdb.kotlin.core.runtime.engine.WebSocketEngine
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.websocket.WebSockets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -317,9 +318,9 @@ internal class ConnectionController(
         HttpClient(defaultHttpClientEngine()) {
             install(WebSockets)
             install(HttpTimeout) {
-                requestTimeoutMillis = config.requestTimeoutMillis
-                connectTimeoutMillis = config.requestTimeoutMillis
-                socketTimeoutMillis = config.requestTimeoutMillis
+                requestTimeoutMillis = config.requestLimitMillis ?: HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                connectTimeoutMillis = config.connectLimitMillis
+                socketTimeoutMillis = config.requestLimitMillis ?: HttpTimeoutConfig.INFINITE_TIMEOUT_MS
             }
             expectSuccess = false
         }

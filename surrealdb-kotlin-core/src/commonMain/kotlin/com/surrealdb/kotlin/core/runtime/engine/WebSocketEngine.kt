@@ -15,7 +15,9 @@ import com.surrealdb.kotlin.core.runtime.RpcRequest
 import com.surrealdb.kotlin.core.runtime.RpcResponse
 import com.surrealdb.kotlin.core.runtime.codec.Codec
 import com.surrealdb.kotlin.core.runtime.codec.parseLiveNotification
+import com.surrealdb.kotlin.core.runtime.connectLimitMillis
 import com.surrealdb.kotlin.core.runtime.deriveWsEndpoint
+import com.surrealdb.kotlin.core.runtime.requestLimitMillis
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
 import io.ktor.client.plugins.websocket.webSocket
@@ -31,6 +33,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -233,12 +236,22 @@ internal class WebSocketEngine(
                 var connected = false
                 val cause =
                     runCatching {
-                        httpClient.webSocket(
-                            urlString = deriveWsEndpoint(config.url),
-                            request = { header(HttpHeaders.SecWebSocketProtocol, WIRE_FORMAT) },
-                        ) {
-                            connected = true
-                            serve(this)
+                        coroutineScope {
+                            val handshakeLimit =
+                                launch {
+                                    delay(config.connectLimitMillis)
+                                    throw SurrealTransportException(
+                                        "No answer to the WebSocket handshake within ${config.connectLimitMillis} ms",
+                                    )
+                                }
+                            httpClient.webSocket(
+                                urlString = deriveWsEndpoint(config.url),
+                                request = { header(HttpHeaders.SecWebSocketProtocol, WIRE_FORMAT) },
+                            ) {
+                                handshakeLimit.cancel()
+                                connected = true
+                                serve(this)
+                            }
                         }
                     }.exceptionOrNull()
 
@@ -316,8 +329,10 @@ internal class WebSocketEngine(
         }
     }
 
-    private suspend fun <T> withinRequestTimeout(block: suspend () -> T): T =
-        withTimeout(config.requestTimeoutMillis) { block() }
+    private suspend fun <T> withinRequestTimeout(block: suspend () -> T): T {
+        val limit = config.requestLimitMillis ?: return block()
+        return withTimeout(limit) { block() }
+    }
 
     private suspend fun reissueLiveQueries(
         connection: Connection,
@@ -462,7 +477,7 @@ internal class WebSocketEngine(
         reissueJob?.cancel()
         open?.connection?.lose()
         live.closeAll()
-        withTimeoutOrNull(config.requestTimeoutMillis) {
+        withTimeoutOrNull(config.connectLimitMillis) {
             open?.connection?.close(CloseReason(CloseReason.Codes.NORMAL, "Client closed"))
         }
         connectLoopJob?.cancelAndJoin()

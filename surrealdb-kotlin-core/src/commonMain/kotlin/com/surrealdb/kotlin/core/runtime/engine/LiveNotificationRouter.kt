@@ -81,9 +81,8 @@ internal class LiveNotificationRouter {
      * the id they just learned. Whatever is left over is released unattributed when
      * the last registration finishes, so nothing is lost either way.
      *
-     * The hold therefore lasts exactly one in-flight registration; bounded by the
-     * request timeout, since that is what bounds [block]; and needs no clock of its
-     * own. It is bounded in size too: past [HELD_NOTIFICATION_LIMIT] the oldest held
+     * The hold therefore lasts exactly one in-flight registration, which ends when
+     * the server answers or the socket closes, and needs no clock of its own. It is bounded in size too: past [HELD_NOTIFICATION_LIMIT] the oldest held
      * one is released unattributed, which is what would have happened to all of them.
      *
      * The window is closed under [NonCancellable]: re-issuing after a reconnect is a
