@@ -83,7 +83,7 @@ class OnlyModifierTest :
 
                 should("still render the target itself unchanged") {
                     db.select(People).compile().surql shouldBe "SELECT * FROM type::table(\$_0)"
-                    db.delete(Table("person")).compile().surql shouldBe "DELETE type::table(\$_0)"
+                    db.delete(Table("person")).compile().surql shouldBe "DELETE type::table(\$_0) RETURN BEFORE"
                 }
             }
 

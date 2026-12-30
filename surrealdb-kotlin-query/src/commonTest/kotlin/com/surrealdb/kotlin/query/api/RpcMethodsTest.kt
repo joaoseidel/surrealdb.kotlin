@@ -475,6 +475,20 @@ class RpcMethodsTest :
                         h.db.delete(RecordId("person", "1")).await()
 
                         h.lastSurql() shouldStartWith "DELETE ONLY type::record("
+                        h.lastSurql() shouldEndWith " RETURN BEFORE"
+                    }
+                }
+
+                should("leave a delete's return mode to the caller") {
+                    runTest {
+                        val h = builderHarness()
+
+                        h.db
+                            .delete(RecordId("person", "1"))
+                            .returnMode(ReturnMode.None)
+                            .await()
+
+                        h.lastSurql() shouldEndWith " RETURN NONE"
                     }
                 }
             }
