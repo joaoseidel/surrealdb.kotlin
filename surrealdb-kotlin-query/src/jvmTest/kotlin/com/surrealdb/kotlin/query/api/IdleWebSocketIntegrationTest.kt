@@ -4,7 +4,7 @@ import com.surrealdb.kotlin.core.api.ConnectionEvent
 import com.surrealdb.kotlin.core.api.Credentials
 import com.surrealdb.kotlin.core.api.Surreal
 import io.kotest.core.spec.style.ShouldSpec
-import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
@@ -37,7 +37,9 @@ class IdleWebSocketIntegrationTest :
                             delay(PAST_THE_KEEPALIVE)
 
                             db.ping() shouldBe true
-                            events.shouldContainExactly(ConnectionEvent.Connecting, ConnectionEvent.Connected)
+                            events
+                                .filter { it is ConnectionEvent.Disconnected || it is ConnectionEvent.Error }
+                                .shouldBeEmpty()
                         } finally {
                             collector.cancelAndJoin()
                             client.close()

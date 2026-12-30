@@ -8,6 +8,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -15,6 +17,7 @@ import kotlinx.serialization.json.jsonPrimitive
 internal class VersionedServer(
     var versionAnswer: String,
 ) {
+    private val recording = Mutex()
     val methods = mutableListOf<String>()
     val authorizations = mutableListOf<String?>()
 
@@ -32,8 +35,10 @@ internal class VersionedServer(
                     } else {
                         request.url.encodedPath
                     }
-                methods += method
-                authorizations += request.headers[HttpHeaders.Authorization]
+                recording.withLock {
+                    methods += method
+                    authorizations += request.headers[HttpHeaders.Authorization]
+                }
                 respond(
                     """{"id":"1",${if (method == "version") versionAnswer else "\"result\":null"}}""",
                     HttpStatusCode.OK,
