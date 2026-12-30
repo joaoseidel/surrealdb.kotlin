@@ -5,12 +5,14 @@ import com.surrealdb.kotlin.core.api.Database
 import com.surrealdb.kotlin.core.api.Namespace
 import com.surrealdb.kotlin.core.api.Session
 import com.surrealdb.kotlin.core.api.Surreal
+import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
 import com.surrealdb.kotlin.core.api.live.LiveQueryEvent
 import com.surrealdb.kotlin.query.api.query.surql
 import io.kotest.core.spec.style.ShouldSpec
 import io.kotest.matchers.collections.shouldBeEmpty
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -148,6 +150,29 @@ class SessionIsolationIntegrationTest :
                         withTimeout(10.seconds) { while (seen.isEmpty()) delay(5) }
                         seen.map { it.record?.toString() }.shouldContainExactly("note:first")
                         collector.cancel()
+                    }
+                }
+
+                should("keep delivering after its own user signs in again, and fail once that user signs out") {
+                    onOneSocket { client, root ->
+                        val seen = mutableListOf<LiveQueryEvent<JsonElement>>()
+                        val watcher = client.session()
+                        watcher.signin(ROOT)
+                        watcher.use(NS, DB)
+                        val outcome =
+                            async { runCatching { watcher.liveEvents<JsonElement>("note").collect { seen += it } } }
+                        withTimeout(10.seconds) { while (client.activeLiveQueries.value.isEmpty()) delay(5) }
+
+                        watcher.signin(ROOT)
+                        watcher.ping()
+                        root.query(surql("CREATE note:again"))
+                        withTimeout(10.seconds) { while (seen.isEmpty()) delay(5) }
+                        watcher.invalidate()
+
+                        withTimeout(
+                            10.seconds,
+                        ) { outcome.await() }.exceptionOrNull().shouldBeInstanceOf<SurrealLiveQueryException>()
+                        seen.map { it.record?.toString() }.shouldContainExactly("note:again")
                     }
                 }
             }

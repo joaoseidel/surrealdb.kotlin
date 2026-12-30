@@ -4,6 +4,7 @@ import com.surrealdb.kotlin.core.api.data.LiveQueryFilter
 import com.surrealdb.kotlin.core.api.data.LiveQueryTarget
 import com.surrealdb.kotlin.core.api.data.Row
 import com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException
+import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
 import com.surrealdb.kotlin.core.api.error.SurrealProtocolException
 import com.surrealdb.kotlin.core.api.error.SurrealRpcException
 import com.surrealdb.kotlin.core.api.live.LiveMode
@@ -36,6 +37,10 @@ import kotlinx.serialization.serializer
  *
  * Obtained from [Surreal.session]. Sessions on one client share the transport
  * and nothing else, so signing in on one leaves the others untouched.
+ *
+ * A session that signs in as another user loses the live queries it started
+ * before: their collectors fail with a [SurrealLiveQueryException]. Signing in as
+ * the same user keeps them.
  */
 public class Session internal constructor(
     internal val controller: ConnectionController,
@@ -185,6 +190,11 @@ public class Session internal constructor(
         return result
     }
 
+    /**
+     * Sign out. SurrealDB ends the session's live queries without saying so, so
+     * their collectors fail with a [SurrealLiveQueryException]. Signing in again
+     * does not bring them back.
+     */
     public suspend fun invalidate(): JsonElement {
         val result = withAutoAuthRetry { controller.invalidate(sessionId) }
         controller.update(sessionId) {
@@ -193,9 +203,14 @@ public class Session internal constructor(
             renewalJob?.cancel()
             renewalJob = null
         }
+        controller.failLiveQueries(sessionId, "The session signed out, which ends its live queries")
         return result
     }
 
+    /**
+     * Clear the session's token, namespace, database and variables. Ends its
+     * live queries, as [invalidate] does.
+     */
     public suspend fun reset(): JsonElement {
         val result = withAutoAuthRetry { controller.reset(sessionId) }
         controller.update(sessionId) {
@@ -207,6 +222,7 @@ public class Session internal constructor(
             renewalJob?.cancel()
             renewalJob = null
         }
+        controller.failLiveQueries(sessionId, "The session was reset, which ends its live queries")
         return result
     }
 
@@ -358,10 +374,7 @@ public class Session internal constructor(
     }
 
     private suspend fun holdTokens(tokens: AuthTokens) {
-        controller.update(sessionId) {
-            accessToken = tokens.accessToken
-            refreshToken = tokens.refreshToken
-        }
+        controller.holdTokens(sessionId, tokens)
         scheduleRenewalIfPossible()
     }
 

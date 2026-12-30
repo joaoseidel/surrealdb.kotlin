@@ -57,8 +57,20 @@ private const val MIN_RENEWAL_DELAY_MILLIS = 1_000L
  */
 internal fun jwtNamespaceAndDatabase(token: String): Pair<String?, String?> {
     val payload = parseJwtPayload(token) ?: return null to null
-
-    fun claim(vararg names: String): String? =
-        names.firstNotNullOfOrNull { name -> (payload[name] as? JsonPrimitive)?.takeIf { it.isString }?.content }
-    return claim("NS", "ns") to claim("DB", "db")
+    return payload.claim("NS", "ns") to payload.claim("DB", "db")
 }
+
+internal fun isSameUser(
+    token: String,
+    other: String,
+): Boolean {
+    if (token == other) return true
+    val claims = parseJwtPayload(token) ?: return false
+    val otherClaims = parseJwtPayload(other) ?: return false
+    return listOf("ID", "AC", "NS", "DB").all { name ->
+        claims.claim(name, name.lowercase()) == otherClaims.claim(name, name.lowercase())
+    }
+}
+
+private fun JsonObject.claim(vararg names: String): String? =
+    names.firstNotNullOfOrNull { name -> (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content }

@@ -5,6 +5,7 @@ import com.surrealdb.kotlin.core.api.Feature
 import com.surrealdb.kotlin.core.api.error.ErrorKind
 import com.surrealdb.kotlin.core.api.error.SurrealAlreadyExistsException
 import com.surrealdb.kotlin.core.api.error.SurrealAuthenticationException
+import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
 import com.surrealdb.kotlin.core.api.error.SurrealNotFoundException
 import com.surrealdb.kotlin.core.api.error.SurrealQueryException
 import com.surrealdb.kotlin.core.api.error.SurrealRpcException
@@ -38,6 +39,11 @@ internal interface Engine : Protocol {
     fun publishEvent(event: ConnectionEvent)
 
     suspend fun closeSession(sessionId: String)
+
+    suspend fun failLiveQueries(
+        sessionId: String,
+        cause: SurrealLiveQueryException,
+    )
 
     suspend fun start()
 

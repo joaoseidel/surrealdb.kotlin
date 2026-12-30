@@ -441,8 +441,13 @@ internal class WebSocketEngine(
         return server
     }
 
+    override suspend fun failLiveQueries(
+        sessionId: String,
+        cause: SurrealLiveQueryException,
+    ): Unit = live.failSession(sessionId, cause)
+
     override suspend fun closeSession(sessionId: String) {
-        live.failSession(sessionId, SurrealLiveQueryException("The session this live query belongs to was closed"))
+        failLiveQueries(sessionId, SurrealLiveQueryException("The session this live query belongs to was closed"))
         val connection = (state.value as? State.Open)?.connection ?: return
         if (connection.removeSession(sessionId)?.attached != true) return
         try {

@@ -1,9 +1,11 @@
 package com.surrealdb.kotlin.core.runtime
 
+import com.surrealdb.kotlin.core.api.AuthTokens
 import com.surrealdb.kotlin.core.api.ConnectionEvent
 import com.surrealdb.kotlin.core.api.Feature
 import com.surrealdb.kotlin.core.api.Surreal
 import com.surrealdb.kotlin.core.api.error.SurrealFeatureNotSupportedException
+import com.surrealdb.kotlin.core.api.error.SurrealLiveQueryException
 import com.surrealdb.kotlin.core.api.live.LiveNotification
 import com.surrealdb.kotlin.core.api.live.LiveQueryFailure
 import com.surrealdb.kotlin.core.api.live.LiveQuerySubscription
@@ -99,6 +101,26 @@ internal class ConnectionController(
             sessions.remove(sessionId)?.renewalJob?.cancel()
         }
         engine.closeSession(sessionId)
+    }
+
+    suspend fun failLiveQueries(
+        sessionId: String,
+        reason: String,
+    ): Unit = engine.failLiveQueries(sessionId, SurrealLiveQueryException(reason))
+
+    suspend fun holdTokens(
+        sessionId: String,
+        tokens: AuthTokens,
+    ) {
+        var previous: String? = null
+        update(sessionId) {
+            previous = accessToken
+            accessToken = tokens.accessToken
+            refreshToken = tokens.refreshToken
+        }
+        if (previous?.let { isSameUser(it, tokens.accessToken) } != true) {
+            failLiveQueries(sessionId, "The session signed in as another user, which ends its live queries")
+        }
     }
 
     fun supports(feature: Feature): Boolean = feature in engine.features
