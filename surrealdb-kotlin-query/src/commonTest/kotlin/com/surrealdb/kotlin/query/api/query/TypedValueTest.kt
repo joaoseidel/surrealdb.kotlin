@@ -31,6 +31,7 @@ private object Landmarks : Table("landmark") {
     val shape by field<Geometry>()
     val doc by field<FileRef>()
     val docs by field<List<FileRef>>()
+    val shelves by field<List<List<FileRef>>>()
     val span by field<Range<Int>>()
     val spans by field<List<Range<Int>>>()
     val season by field<Range<Instant>>()
@@ -158,6 +159,8 @@ class TypedValueTest :
                 should("be named one by one inside a collection") {
                     spellings(Landmarks.docs, listOf(file, file)) shouldAllBe
                         "[type::file(type::string(?), ?), type::file(type::string(?), ?)]"
+                    spellings(Landmarks.shelves, listOf(listOf(file))) shouldAllBe
+                        "[[type::file(type::string(?), ?)]]"
                 }
 
                 should("be refused by content, which sends JSON") {

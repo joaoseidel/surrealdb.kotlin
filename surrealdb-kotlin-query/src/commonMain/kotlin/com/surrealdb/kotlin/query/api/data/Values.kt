@@ -96,6 +96,14 @@ private fun Any?.isSurql(): Boolean =
         else -> false
     }
 
+@PublishedApi
+internal fun Any?.holdsNoJsonForm(): Boolean =
+    when (this) {
+        is FileRef, is Range<*> -> true
+        is Collection<*> -> any { it.holdsNoJsonForm() }
+        else -> false
+    }
+
 /**
  * Write [target] as the SurrealQL expression naming it. Every statement and
  * condition that names a target renders it here, so what `select` and `delete`
